@@ -1,0 +1,12 @@
+import '../models/contact.dart';
+
+abstract interface class ContactRepository {
+  Future<List<Contact>> loadLocal();
+  Future<List<Contact>> fetchPage({required int skip, int limit = 20});
+  Future<void> save(Contact contact);
+  Future<void> remove(String id);
+  Future<void> enqueue(String action, Contact contact);
+  Future<List<Map<String, Object?>>> pendingOperations();
+  Future<void> completeOperation(Object id);
+  Future<void> failOperation(Object id, int attempts);
+}

@@ -1,0 +1,150 @@
+/// Synchronization state for a contact or queued change.
+enum ContactSyncStatus { synced, pending, syncing, failed }
+
+/// Network connectivity state.
+enum ConnectivityStatus { online, offline }
+
+/// Core contact entity.
+class Contact {
+  const Contact({
+    required this.id,
+    required this.firstName,
+    required this.lastName,
+    this.email = '',
+    this.phone = '',
+    this.company = '',
+    this.jobTitle = '',
+    this.address = '',
+    this.photoUrl,
+    this.syncStatus = ContactSyncStatus.synced,
+  });
+
+  final String id;
+  final String firstName;
+  final String lastName;
+  final String email;
+  final String phone;
+  final String company;
+  final String jobTitle;
+  final String address;
+  final String? photoUrl;
+  final ContactSyncStatus syncStatus;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'firstName': firstName,
+    'lastName': lastName,
+    'email': email,
+    'phone': phone,
+    'company': company,
+    'jobTitle': jobTitle,
+    'address': address,
+    'photoUrl': photoUrl,
+    'syncStatus': syncStatus.name,
+  };
+
+  factory Contact.fromJson(Map<String, dynamic> json) => Contact(
+    id: '${json['id']}',
+    firstName: '${json['firstName'] ?? ''}',
+    lastName: '${json['lastName'] ?? ''}',
+    email: '${json['email'] ?? ''}',
+    phone: '${json['phone'] ?? ''}',
+    company: '${json['company'] ?? ''}',
+    jobTitle: '${json['jobTitle'] ?? ''}',
+    address: '${json['address'] ?? ''}',
+    photoUrl: json['photoUrl'] as String?,
+    syncStatus: ContactSyncStatus.values.firstWhere(
+      (s) => s.name == json['syncStatus'],
+      orElse: () => ContactSyncStatus.synced,
+    ),
+  );
+
+  String get fullName {
+    final combined = '$firstName $lastName'.trim();
+    return combined.isEmpty ? 'Unnamed Contact' : combined;
+  }
+
+  String get initials {
+    final first = firstName.trim().isNotEmpty ? firstName.trim()[0] : '';
+    final last = lastName.trim().isNotEmpty ? lastName.trim()[0] : '';
+    final result = '$first$last'.toUpperCase();
+    return result.isEmpty ? '?' : result;
+  }
+
+  String get sortGroupKey {
+    final name = fullName.trim();
+    if (name.isEmpty) return '#';
+    final firstChar = name[0].toUpperCase();
+    final isAlpha = RegExp(r'[A-Z]').hasMatch(firstChar);
+    return isAlpha ? firstChar : '#';
+  }
+
+  String get subtitleSummary {
+    if (jobTitle.trim().isNotEmpty && company.trim().isNotEmpty) {
+      return '${jobTitle.trim()} · ${company.trim()}';
+    }
+    if (company.trim().isNotEmpty) return company.trim();
+    if (jobTitle.trim().isNotEmpty) return jobTitle.trim();
+    return '';
+  }
+
+  Contact copyWith({
+    String? id,
+    String? firstName,
+    String? lastName,
+    String? email,
+    String? phone,
+    String? company,
+    String? jobTitle,
+    String? address,
+    String? photoUrl,
+    bool clearPhoto = false,
+    ContactSyncStatus? syncStatus,
+  }) {
+    return Contact(
+      id: id ?? this.id,
+      firstName: firstName ?? this.firstName,
+      lastName: lastName ?? this.lastName,
+      email: email ?? this.email,
+      phone: phone ?? this.phone,
+      company: company ?? this.company,
+      jobTitle: jobTitle ?? this.jobTitle,
+      address: address ?? this.address,
+      photoUrl: clearPhoto ? null : (photoUrl ?? this.photoUrl),
+      syncStatus: syncStatus ?? this.syncStatus,
+    );
+  }
+}
+
+/// Represents a single entry in the "Recent & Pending Changes" list on the Sync screen.
+class SyncLogEntry {
+  const SyncLogEntry({
+    required this.id,
+    required this.contactName,
+    required this.description,
+    required this.status,
+    required this.timestamp,
+  });
+
+  final String id;
+  final String contactName;
+  final String description;
+  final ContactSyncStatus status;
+  final DateTime timestamp;
+
+  SyncLogEntry copyWith({
+    String? id,
+    String? contactName,
+    String? description,
+    ContactSyncStatus? status,
+    DateTime? timestamp,
+  }) {
+    return SyncLogEntry(
+      id: id ?? this.id,
+      contactName: contactName ?? this.contactName,
+      description: description ?? this.description,
+      status: status ?? this.status,
+      timestamp: timestamp ?? this.timestamp,
+    );
+  }
+}
