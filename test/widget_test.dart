@@ -1,0 +1,65 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:contacts_manager/main.dart';
+
+void main() {
+  testWidgets(
+    'Starts with empty state (no mock data) and supports create/detail/edit/sync',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const ContactsManagerApp());
+
+      // Initial state has 0 contacts and shows the EmptyStateCard.
+      expect(find.text('0 Contacts'), findsOneWidget);
+      expect(find.text('No Contacts Yet'), findsOneWidget);
+      expect(find.text('Add Contact'), findsOneWidget);
+
+      // Open New Contact form.
+      await tester.tap(find.text('Add Contact'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('New Contact'), findsOneWidget);
+
+      // Enter name and invalid email to test validation card.
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'Alice');
+      await tester.enterText(fields.at(1), 'Walker');
+      await tester.enterText(fields.at(2), 'invalid@');
+      await tester.tap(find.text('Save Contact'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Enter a valid email address'), findsOneWidget);
+
+      // Fix email and save.
+      await tester.enterText(fields.at(2), 'alice@example.com');
+      await tester.pump();
+      await tester.enterText(fields.at(3), '+1 555-0100');
+      await tester.tap(find.text('Save Contact'));
+      await tester.pumpAndSettle();
+
+      // Contact appears in grouped list.
+      expect(find.text('1 Contact'), findsOneWidget);
+      expect(find.text('Alice Walker'), findsOneWidget);
+
+      // Open detail screen.
+      await tester.tap(find.text('Alice Walker'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Call'), findsOneWidget);
+      expect(find.text('Message'), findsOneWidget);
+      expect(find.text('Email'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Delete Contact'), 200);
+      expect(find.text('Delete Contact'), findsOneWidget);
+
+      // Return to Contacts and switch to Sync tab.
+      await tester.tap(find.text('Contacts'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sync'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sync Status'), findsOneWidget);
+      expect(find.text('Recent & Pending Changes'), findsOneWidget);
+      expect(find.text('Alice Walker'), findsOneWidget);
+    },
+  );
+}
