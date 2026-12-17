@@ -142,6 +142,11 @@ class _ContactsScreenState extends State<ContactsScreen> {
     required bool hasNoSearchMatches,
   }) {
     if (isEmpty && ctrl.apiErrorMessage == null && !ctrl.isOffline) {
+      if (ctrl.isInitializing) {
+        return const Center(
+          child: CircularProgressIndicator(color: AppColors.primaryBright),
+        );
+      }
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [

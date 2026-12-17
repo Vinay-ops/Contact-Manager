@@ -21,6 +21,7 @@ class ContactsController extends ChangeNotifier implements ContactRepository {
   String? _apiErrorMessage;
   DateTime? _lastSyncedAt;
   bool _isSyncing = false;
+  bool _isInitializing = true;
   int _skip = 0;
   bool _hasMore = true;
   ContactsController() {
@@ -35,6 +36,7 @@ class ContactsController extends ChangeNotifier implements ContactRepository {
   String? get apiErrorMessage => _apiErrorMessage;
   DateTime? get lastSyncedAt => _lastSyncedAt;
   bool get isSyncing => _isSyncing;
+  bool get isInitializing => _isInitializing;
   int get totalCount => _contacts.length;
   int get pendingCount => _syncLogs
       .where(
@@ -174,6 +176,8 @@ class ContactsController extends ChangeNotifier implements ContactRepository {
       );
     });
     if (!isOffline) await refresh();
+    _isInitializing = false;
+    notifyListeners();
   }
 
   Future<void> _loadLocal() async {

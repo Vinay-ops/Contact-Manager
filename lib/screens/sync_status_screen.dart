@@ -6,6 +6,7 @@ import '../widgets/app_card.dart';
 import '../widgets/metric_card.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/status_badge.dart';
+import '../widgets/status_banner.dart';
 
 /// Displays cloud synchronization state, pending/failed counters, retry action,
 /// and recent/pending changes without mock data.
@@ -132,6 +133,14 @@ class SyncStatusScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
+                if (ctrl.failedCount > 0) ...[
+                  StatusBanner.error(
+                    title: 'Some changes need another attempt',
+                    subtitle:
+                        'Your local changes are safe. Retry sync when you have a connection.',
+                  ),
+                  const SizedBox(height: 14),
+                ],
                 PrimaryButton(
                   label: 'Retry Sync',
                   icon: Icons.sync_rounded,

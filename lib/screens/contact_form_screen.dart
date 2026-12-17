@@ -29,6 +29,7 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
   String? _firstNameError;
   String? _emailError;
   String? _phoneError;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -87,7 +88,9 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
   }
 
   void _save() {
+    if (_isSaving) return;
     if (!_validate()) return;
+    setState(() => _isSaving = true);
 
     final existing = widget.existingContact;
     final contact = Contact(
@@ -170,7 +173,7 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
         title: Text(title),
         actions: [
           TextButton(
-            onPressed: _save,
+            onPressed: _isSaving ? null : _save,
             child: const Text(
               'Save',
               style: TextStyle(
@@ -295,7 +298,11 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-              child: PrimaryButton(label: submitLabel, onPressed: _save),
+              child: PrimaryButton(
+                label: submitLabel,
+                isLoading: _isSaving,
+                onPressed: _isSaving ? null : _save,
+              ),
             ),
           ),
         ],
