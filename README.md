@@ -67,7 +67,7 @@ cmd /c "flutter analyze"
 cmd /c "flutter test --coverage"
 ```
 
-The suite covers contact serialization/equality, repository behavior, remote mapping/error handling, queue policy, form and detail layouts, the in-memory widget flow, and golden rendering. The current line coverage for `lib/domain` and `lib/data` is 81.0% (187/231 executable lines), calculated from `coverage/lcov.info`.
+The suite covers contact serialization/equality, repository behavior, remote mapping/error handling, queue policy, form and detail layouts, pagination failure/retry behavior, the in-memory widget flow, and golden rendering. The current line coverage for `lib/domain` and `lib/data` is 84.8% (279/329 executable lines), calculated from `coverage/lcov.info`.
 
 ## Completed / Skipped / Known issues
 

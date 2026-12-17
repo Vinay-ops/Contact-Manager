@@ -15,6 +15,7 @@ final _inputs = <_FormInput>[
   _FormInput('phone', '+1 (555) 123-4567', true),
   _FormInput('phone', '98765-43210', true),
   _FormInput('phone', 'abc', false, error: 'Enter a valid phone number'),
+  _FormInput('phone', '', false, error: 'Enter a valid phone number'),
   _FormInput('phone', 'abc1234567', false, error: 'Enter a valid phone number'),
   _FormInput('phone', '123', false, error: 'Enter a valid phone number'),
   _FormInput(

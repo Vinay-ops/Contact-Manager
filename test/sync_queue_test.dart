@@ -77,10 +77,11 @@ final class QueueLocal implements ContactLocalDataSource {
       row['attempts'] = 0;
       row['nextRetryAt'] = null;
       final existing = contacts[contact.id];
-      if (existing != null)
+      if (existing != null) {
         contacts[contact.id] = existing.copyWith(
           syncStatus: ContactSyncStatus.pending,
         );
+      }
     }
   }
 

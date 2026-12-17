@@ -1,4 +1,3 @@
-import '../../models/contact.dart';
 import '../contact_repository.dart';
 
 final class LoadContactsPage {
