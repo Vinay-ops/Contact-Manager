@@ -13,11 +13,12 @@ class StatusBanner extends StatelessWidget {
     this.trailing,
   });
 
-  factory StatusBanner.offline() {
-    return const StatusBanner(
+  factory StatusBanner.offline({Widget? trailing}) {
+    return StatusBanner(
       icon: Icons.cloud_off_outlined,
       title: 'You are offline',
       subtitle: 'Changes will sync when back online.',
+      trailing: trailing,
     );
   }
 

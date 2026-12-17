@@ -162,7 +162,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
       children: [
         if (ctrl.isOffline) ...[
-          StatusBanner.offline(),
+          StatusBanner.offline(
+            trailing: TextButton(
+              onPressed: ctrl.refresh,
+              child: const Text('Retry'),
+            ),
+          ),
           const SizedBox(height: 12),
         ],
         if (ctrl.apiErrorMessage != null) ...[
@@ -170,8 +175,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
             title: 'Unable to sync contacts',
             subtitle: ctrl.apiErrorMessage!,
             trailing: TextButton(
-              onPressed: ctrl.clearApiError,
-              child: const Text('Dismiss'),
+              onPressed: ctrl.retryNextPage,
+              child: const Text('Retry'),
             ),
           ),
           const SizedBox(height: 12),

@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:contacts_manager/main.dart';
 import 'package:contacts_manager/state/providers.dart';
+import 'package:contacts_manager/models/contact.dart';
+import 'package:contacts_manager/widgets/contact_list_tile.dart';
 
 import 'helpers/fake_contact_repository.dart';
 
@@ -48,6 +50,7 @@ void main() {
       await tester.pump();
       await tester.enterText(fields.at(3), '+1 555-0100');
       await tester.tap(find.text('Save Contact'));
+      await tester.tap(find.text('Save Contact'));
       await tester.pumpAndSettle();
 
       // Contact appears in grouped list.
@@ -76,4 +79,24 @@ void main() {
       expect(find.text('Alice Walker'), findsOneWidget);
     },
   );
+
+  testWidgets('long names remain usable at 2x text scale', (tester) async {
+    const contact = Contact(
+      id: 'long',
+      firstName: 'مرحبا 😀 A very long contact name that should ellipsize',
+      lastName: 'מספר נוסף',
+      email: 'long@example.com',
+      phone: '+1 555 0100',
+    );
+    await tester.pumpWidget(
+      const MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(2.0)),
+        child: MaterialApp(
+          home: Scaffold(body: ContactListTile(contact: contact)),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
 }
