@@ -223,7 +223,9 @@ class ContactsController extends ChangeNotifier implements ContactRepository {
     try {
       await _fetchPage();
     } catch (_) {
-      setApiError('Unable to load more contacts');
+      setApiError(
+        'We could not load more contacts right now. Please try again.',
+      );
     }
   }
 
@@ -372,6 +374,7 @@ class ContactsController extends ChangeNotifier implements ContactRepository {
             where: 'id=?',
             whereArgs: [row['id']],
           );
+          _addSyncFailureLog(id);
           break;
         }
       } catch (_) {
@@ -382,12 +385,22 @@ class ContactsController extends ChangeNotifier implements ContactRepository {
           where: 'id=?',
           whereArgs: [row['id']],
         );
+        _addSyncFailureLog(row['contactId']);
         break;
       }
     }
     _isSyncing = false;
     _lastSyncedAt = DateTime.now();
     notifyListeners();
+  }
+
+  void _addSyncFailureLog(Object? id) {
+    final contact = id == null ? null : findById('$id');
+    _log(
+      contact ?? const Contact(id: 'sync', firstName: 'Contact', lastName: ''),
+      'Sync could not be completed. We will try again automatically.',
+      ContactSyncStatus.failed,
+    );
   }
 
   @override

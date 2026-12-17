@@ -28,7 +28,7 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(milliseconds: 900),
     )..forward();
     _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
-    _timer = Timer(const Duration(milliseconds: 1400), widget.onFinished);
+    _timer = Timer(const Duration(milliseconds: 2500), widget.onFinished);
   }
 
   @override

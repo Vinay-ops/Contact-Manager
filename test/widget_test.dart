@@ -7,7 +7,7 @@ void main() {
     'Starts with empty state (no mock data) and supports create/detail/edit/sync',
     (WidgetTester tester) async {
       await tester.pumpWidget(const ContactsManagerApp());
-      await tester.pump(const Duration(milliseconds: 1500));
+      await tester.pump(const Duration(milliseconds: 2600));
       await tester.pumpAndSettle();
 
       // Initial state has 0 contacts and shows the EmptyStateCard.
