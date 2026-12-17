@@ -111,6 +111,39 @@ final class SqliteContactLocalDataSource implements ContactLocalDataSource {
   );
 
   @override
+  Future<void> retryFailedOperations(int maxAttempts) async {
+    final db = await database;
+    await db.transaction((transaction) async {
+      final rows = await transaction.query(
+        'queue',
+        where: 'attempts >= ?',
+        whereArgs: [maxAttempts],
+      );
+      for (final row in rows) {
+        final contact = Contact.fromJson(
+          jsonDecode(row['payload']! as String) as Map<String, dynamic>,
+        ).copyWith(syncStatus: ContactSyncStatus.pending);
+        await transaction.update(
+          'queue',
+          {
+            'payload': jsonEncode(contact.toJson()),
+            'attempts': 0,
+            'nextRetryAt': null,
+          },
+          where: 'id=?',
+          whereArgs: [row['id']],
+        );
+        await transaction.update(
+          'contacts',
+          {'payload': jsonEncode(contact.toJson())},
+          where: 'id=?',
+          whereArgs: [contact.id],
+        );
+      }
+    });
+  }
+
+  @override
   Future<void> markSyncStatus(String contactId, ContactSyncStatus status) async {
     final db = await database;
     final rows = await db.query('contacts', where: 'id=?', whereArgs: [contactId], limit: 1);

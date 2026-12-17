@@ -152,7 +152,8 @@ class ContactDetailScreen extends StatelessWidget {
               if (contact.syncStatus == ContactSyncStatus.failed)
                 Center(
                   child: TextButton.icon(
-                    onPressed: controller.retrySync,
+                    onPressed: () =>
+                        controller.retrySync(retryFailed: true),
                     icon: const Icon(Icons.refresh_rounded),
                     label: const Text('Retry sync'),
                   ),

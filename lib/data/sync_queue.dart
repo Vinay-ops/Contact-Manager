@@ -6,6 +6,7 @@ import '../models/contact.dart';
 
 abstract interface class SyncQueue {
   Future<void> enqueue(String action, Contact contact);
+  Future<void> retryFailed();
   Future<void> flush();
   Stream<SyncQueueEvent> get events;
 }
@@ -23,6 +24,7 @@ final class PersistentSyncQueue implements SyncQueue {
   @override
   Stream<SyncQueueEvent> get events => _events.stream;
   @override Future<void> enqueue(String action, Contact contact) => local.enqueue(action, contact);
+  @override Future<void> retryFailed() => local.retryFailedOperations(maxAttempts);
   @override Future<void> flush() async {
     if (!await connectivity.isOnline) return;
     final now = _now();
@@ -31,6 +33,7 @@ final class PersistentSyncQueue implements SyncQueue {
       if (retryAt != null && DateTime.fromMillisecondsSinceEpoch(retryAt).isAfter(now)) continue;
       final contact = Contact.fromJson(jsonDecode(row['payload']! as String) as Map<String, dynamic>);
       final retryCount = (row['attempts'] as int?) ?? 0;
+      if (retryCount >= maxAttempts) continue;
       try {
         Contact? serverContact;
         switch (row['action']) {

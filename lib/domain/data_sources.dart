@@ -10,6 +10,7 @@ abstract interface class ContactLocalDataSource {
   Future<void> enqueue(String action, Contact contact);
   Future<void> completeOperation(Object id);
   Future<void> failOperation(Object id, int retryCount, DateTime nextRetryAt);
+  Future<void> retryFailedOperations(int maxAttempts);
   Future<void> markSyncStatus(String contactId, ContactSyncStatus status);
   Future<void> replaceContactId(String oldId, Contact contact);
 }

@@ -13,6 +13,7 @@ abstract interface class ContactRepository {
   Future<List<Map<String, Object?>>> pendingOperations();
   Future<void> completeOperation(Object id);
   Future<void> failOperation(Object id, int attempts);
+  Future<void> retryFailedOperations();
   Future<void> syncPending();
   Future<bool> get isOnline;
   Stream<bool> get connectivityChanges;

@@ -183,7 +183,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
             title: '${ctrl.failedCount} changes failed to sync',
             subtitle: 'Your local changes are safe. Retry synchronization.',
             trailing: TextButton(
-              onPressed: ctrl.retrySync,
+              onPressed: () => ctrl.retrySync(retryFailed: true),
               child: const Text('Retry'),
             ),
           ),

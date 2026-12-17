@@ -102,6 +102,17 @@ final class FakeContactRepository implements ContactRepository {
   @override
   Future<void> failOperation(Object id, int attempts) async {}
 
+  @override
+  Future<void> retryFailedOperations() async {
+    for (final entry in _contacts.entries.toList()) {
+      if (entry.value.syncStatus == ContactSyncStatus.failed) {
+        _contacts[entry.key] = entry.value.copyWith(
+          syncStatus: ContactSyncStatus.pending,
+        );
+      }
+    }
+  }
+
   Future<void> markSyncStatus(
     String contactId,
     ContactSyncStatus status,

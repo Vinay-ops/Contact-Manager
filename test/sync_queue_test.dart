@@ -33,6 +33,16 @@ final class QueueLocal implements ContactLocalDataSource {
   @override Future<List<Map<String, Object?>>> pendingOperations() async => queue.map(Map<String, Object?>.from).toList();
   @override Future<void> completeOperation(Object id) async => queue.removeWhere((row) => row['id'] == id);
   @override Future<void> failOperation(Object id, int retryCount, DateTime nextRetryAt) async { final row = queue.firstWhere((item) => item['id'] == id); row['attempts'] = retryCount; row['nextRetryAt'] = nextRetryAt.millisecondsSinceEpoch; }
+  @override Future<void> retryFailedOperations(int maxAttempts) async {
+    for (final row in queue.where((item) => (item['attempts'] as int) >= maxAttempts)) {
+      final contact = Contact.fromJson(jsonDecode(row['payload']! as String) as Map<String, dynamic>).copyWith(syncStatus: ContactSyncStatus.pending);
+      row['payload'] = jsonEncode(contact.toJson());
+      row['attempts'] = 0;
+      row['nextRetryAt'] = null;
+      final existing = contacts[contact.id];
+      if (existing != null) contacts[contact.id] = existing.copyWith(syncStatus: ContactSyncStatus.pending);
+    }
+  }
   @override Future<void> markSyncStatus(String id, ContactSyncStatus status) async { final c = contacts[id]; if (c != null) contacts[id] = c.copyWith(syncStatus: status); }
   @override Future<void> replaceContactId(String oldId, Contact contact) async { contacts.remove(oldId); contacts[contact.id] = contact; }
 
@@ -65,6 +75,7 @@ void main() {
   late MockRemote remote;
   late MockConnectivity connectivity;
   late PersistentSyncQueue queue;
+  var now = DateTime(2026, 1, 1);
 
   setUp(() {
     local = QueueLocal();
@@ -74,7 +85,8 @@ void main() {
     when(() => remote.create(any())).thenAnswer((_) async => null);
     when(() => remote.update(any())).thenAnswer((_) async {});
     when(() => remote.delete(any())).thenAnswer((_) async {});
-    queue = PersistentSyncQueue(local, remote, connectivity, now: () => DateTime(2026, 1, 1));
+    now = DateTime(2026, 1, 1);
+    queue = PersistentSyncQueue(local, remote, connectivity, now: () => now);
   });
 
   test('offline create/edit/delete operations compact correctly', () async {
@@ -101,7 +113,7 @@ void main() {
     expect(await local.pendingOperations(), isEmpty);
   });
 
-  test('failure persists exponential nextRetryAt and max attempts marks failed', () async {
+  test('retries stop at the limit until manual retry resets the item', () async {
     local.contacts[contact.id] = contact.copyWith(syncStatus: ContactSyncStatus.pending);
     await local.enqueue('update', contact);
     when(() => remote.update(any())).thenThrow(TimeoutException('timed out'));
@@ -110,12 +122,28 @@ void main() {
     expect(first['attempts'], 1);
     expect(first['nextRetryAt'], DateTime(2026, 1, 1).add(const Duration(milliseconds: 600)).millisecondsSinceEpoch);
 
-    local.queue.single['nextRetryAt'] = null;
-    for (var i = 0; i < 4; i++) {
+    for (var i = 1; i < PersistentSyncQueue.maxAttempts; i++) {
+      now = now.add(const Duration(days: 1));
       await queue.flush();
-      local.queue.single['nextRetryAt'] = null;
     }
     expect(local.contacts[contact.id]!.syncStatus, ContactSyncStatus.failed);
+    expect(local.queue.single['attempts'], PersistentSyncQueue.maxAttempts);
+
+    var attemptCount = 0;
+    when(() => remote.update(any())).thenAnswer((_) async {
+      attemptCount++;
+    });
+    now = now.add(const Duration(days: 1));
+    await queue.flush();
+    expect(attemptCount, 0);
+    expect(local.queue.single['attempts'], PersistentSyncQueue.maxAttempts);
+
+    await queue.retryFailed();
+    expect(local.queue.single['attempts'], 0);
+    expect(local.contacts[contact.id]!.syncStatus, ContactSyncStatus.pending);
+    await queue.flush();
+    expect(attemptCount, 1);
+    expect(await local.pendingOperations(), isEmpty);
   });
 
   test('server failure leaves local data and queue pending', () async {

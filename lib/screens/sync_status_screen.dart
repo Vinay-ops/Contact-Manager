@@ -162,7 +162,9 @@ class SyncStatusScreen extends StatelessWidget {
                   label: 'Retry Sync',
                   icon: Icons.sync_rounded,
                   isLoading: ctrl.isSyncing,
-                  onPressed: isOffline ? null : ctrl.retrySync,
+                  onPressed: isOffline
+                      ? null
+                      : () => ctrl.retrySync(retryFailed: true),
                 ),
                 const SizedBox(height: 22),
                 const Text(

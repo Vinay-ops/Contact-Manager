@@ -107,6 +107,31 @@ void main() {
     expect(await source.pendingOperations(), isEmpty);
   });
 
+  test('manual retry resets failed queue state and contact status', () async {
+    final source = await createSource();
+    final failed = contact.copyWith(syncStatus: ContactSyncStatus.failed);
+    await source.saveAndEnqueue('update', failed);
+    final operation = (await source.pendingOperations()).single;
+    await source.failOperation(operation['id']!, 5, DateTime(2026, 1, 1));
+
+    await source.retryFailedOperations(5);
+
+    final resetOperation = (await source.pendingOperations()).single;
+    expect(resetOperation['attempts'], 0);
+    expect(resetOperation['nextRetryAt'], isNull);
+    expect(
+      Contact.fromJson(
+        jsonDecode(resetOperation['payload']! as String)
+            as Map<String, dynamic>,
+      ).syncStatus,
+      ContactSyncStatus.pending,
+    );
+    expect(
+      (await source.loadContacts()).single.syncStatus,
+      ContactSyncStatus.pending,
+    );
+  });
+
   test(
     'repeated edits replace one local contact and compact to one queue item',
     () async {

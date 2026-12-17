@@ -56,6 +56,7 @@ final class ContactRepositoryImpl implements OfflineContactRepository {
   @override Future<List<Map<String, Object?>>> pendingOperations() => local.pendingOperations();
   @override Future<void> completeOperation(Object id) => local.completeOperation(id);
   @override Future<void> failOperation(Object id, int attempts) => local.failOperation(id, attempts, DateTime.now());
+  @override Future<void> retryFailedOperations() => syncQueue.retryFailed();
   @override
   Future<void> syncPending() => syncQueue.flush();
   @override Future<bool> get isOnline => connectivity.isOnline;

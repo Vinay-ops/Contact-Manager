@@ -185,6 +185,6 @@ class ContactsController extends ChangeNotifier {
     notifyListeners();
     if (!isOffline) retrySync();
   }
-  Future<void> retrySync() async { if (isOffline || _isSyncing) return; _isSyncing = true; notifyListeners(); try { await _syncPending(); await _reloadLocalContacts(); } finally { _isSyncing = false; _lastSyncedAt = DateTime.now(); notifyListeners(); } }
+  Future<void> retrySync({bool retryFailed = false}) async { if (isOffline || _isSyncing) return; _isSyncing = true; notifyListeners(); try { await _syncPending(retryFailed: retryFailed); await _reloadLocalContacts(); } finally { _isSyncing = false; _lastSyncedAt = DateTime.now(); notifyListeners(); } }
   @override void dispose() { _debounce?.cancel(); _connectivitySubscription?.cancel(); _syncEventsSubscription?.cancel(); super.dispose(); }
 }
