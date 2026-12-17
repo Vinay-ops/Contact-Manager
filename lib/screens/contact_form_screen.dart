@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../models/contact.dart';
 import '../theme/app_theme.dart';
 import '../widgets/contact_avatar.dart';
@@ -106,7 +107,7 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
       syncStatus: existing?.syncStatus ?? ContactSyncStatus.synced,
     );
 
-    Navigator.of(context).pop(contact);
+    context.pop(contact);
   }
 
   Future<void> _promptPhotoUrl() async {
@@ -160,7 +161,7 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
         centerTitle: true,
         leadingWidth: 80,
         leading: TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => context.pop(),
           child: const Text(
             'Cancel',
             style: TextStyle(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../models/contact.dart';
 import '../state/contacts_controller.dart';
 import '../theme/app_theme.dart';
@@ -7,8 +8,6 @@ import '../widgets/contact_list_tile.dart';
 import '../widgets/empty_state_card.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/status_banner.dart';
-import 'contact_detail_screen.dart';
-import 'contact_form_screen.dart';
 
 /// Main Contacts screen supporting populated grouped list, search, offline banner,
 /// API error banner, and empty state — with zero hardcoded mock contacts.
@@ -39,23 +38,14 @@ class _ContactsScreenState extends State<ContactsScreen> {
   }
 
   Future<void> _openAddContact() async {
-    final created = await Navigator.of(context).push<Contact>(
-      MaterialPageRoute(builder: (_) => const ContactFormScreen()),
-    );
+    final created = await context.push<Contact>('/contacts/new');
     if (created != null) {
       widget.controller.addContact(created);
     }
   }
 
   void _openContactDetail(Contact contact) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ContactDetailScreen(
-          controller: widget.controller,
-          contactId: contact.id,
-        ),
-      ),
-    );
+    context.push('/contacts/${contact.id}');
   }
 
   @override

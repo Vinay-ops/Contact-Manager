@@ -7,7 +7,7 @@ Offline-first Flutter contacts manager using the existing screens unchanged.
 ```bash
 flutter pub get
 flutter run
-flutter test
+flutter test --coverage
 flutter analyze
 ```
 
@@ -15,9 +15,9 @@ The project targets Flutter stable 3.44.1 with Dart 3.12.1.
 
 ## Architecture
 
-`screens/widgets -> ContactsController -> SQLite local store + HTTP remote API`
+`screens/widgets -> Riverpod -> ContactsController -> repository -> SQLite/HTTP`
 
-Screens observe `ContactsController` through `ChangeNotifier`; widgets never perform database or network work. The domain repository contract, typed data exceptions, and composition root live under `lib/domain`, `lib/data`, and `lib/di`. SQLite is the local source of truth. DummyJSON is fetched in pages of 20 and records are upserted into the local store.
+Screens observe `ContactsController` through Riverpod; widgets never perform database or network work. The repository contract, concrete SQLite/HTTP implementation, typed data exceptions, and composition root live under `lib/domain`, `lib/data`, and `lib/di`. SQLite is the local source of truth. DummyJSON is fetched in pages of 20 and records are upserted into the local store.
 
 ## Offline and sync behavior
 
@@ -29,4 +29,4 @@ Search is local and debounced by 350ms, so it works without connectivity and avo
 
 ## Assumptions and known limitations
 
-DummyJSON mutation endpoints do not persist changes by design; synchronization success means the simulated endpoint accepted the operation. The existing visual styling was intentionally preserved. Name, email, and phone validation are enforced by the supplied form behavior. CI runs analysis and tests on every push and pull request. Current tests cover the main create/detail flow, widget behavior, and contact serialization; data-layer coverage is approximately 60%.
+DummyJSON mutation endpoints do not persist changes by design; synchronization success means the simulated endpoint accepted the operation. The existing visual styling was intentionally preserved. Name, email, and phone validation are enforced by the supplied form behavior. CI runs analysis and tests on every push and pull request. Current tests cover the main create/detail flow, repository mapping/failure behavior, widget behavior, serialization, and a splash golden. Coverage is generated at `coverage/lcov.info`; the debug APK is generated at `build/app/outputs/flutter-apk/app-debug.apk`.

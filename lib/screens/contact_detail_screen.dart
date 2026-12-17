@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../models/contact.dart';
 import '../state/contacts_controller.dart';
 import '../theme/app_theme.dart';
@@ -6,7 +7,6 @@ import '../widgets/app_card.dart';
 import '../widgets/contact_avatar.dart';
 import '../widgets/info_row.dart';
 import '../widgets/quick_action_button.dart';
-import 'contact_form_screen.dart';
 
 /// Displays a single contact's full profile, quick actions, grouped details, and delete action.
 class ContactDetailScreen extends StatelessWidget {
@@ -20,10 +20,9 @@ class ContactDetailScreen extends StatelessWidget {
   final String contactId;
 
   Future<void> _openEdit(BuildContext context, Contact contact) async {
-    final updated = await Navigator.of(context).push<Contact>(
-      MaterialPageRoute(
-        builder: (_) => ContactFormScreen(existingContact: contact),
-      ),
+    final updated = await context.push<Contact>(
+      '/contacts/${contact.id}/edit',
+      extra: contact,
     );
     if (updated != null) {
       controller.updateContact(updated);
@@ -52,7 +51,7 @@ class ContactDetailScreen extends StatelessWidget {
 
     if (confirmed == true && context.mounted) {
       controller.deleteContact(contact.id);
-      Navigator.of(context).pop();
+      context.pop();
     }
   }
 
@@ -83,7 +82,7 @@ class ContactDetailScreen extends StatelessWidget {
           appBar: AppBar(
             leadingWidth: 110,
             leading: TextButton.icon(
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () => context.pop(),
               icon: const Icon(
                 Icons.arrow_back_ios_new_rounded,
                 size: 18,

@@ -2,6 +2,9 @@ import 'package:go_router/go_router.dart';
 
 import '../screens/home_shell.dart';
 import '../screens/splash_screen.dart';
+import '../screens/contact_detail_screen.dart';
+import '../screens/contact_form_screen.dart';
+import '../models/contact.dart';
 import '../state/contacts_controller.dart';
 
 GoRouter createAppRouter(ContactsController controller) {
@@ -16,6 +19,24 @@ GoRouter createAppRouter(ContactsController controller) {
       GoRoute(
         path: '/contacts',
         builder: (context, state) => HomeShell(controller: controller),
+      ),
+      GoRoute(
+        path: '/contacts/new',
+        builder: (context, state) => const ContactFormScreen(),
+      ),
+      GoRoute(
+        path: '/contacts/:id',
+        builder: (context, state) => ContactDetailScreen(
+          controller: controller,
+          contactId: state.pathParameters['id']!,
+        ),
+        routes: [
+          GoRoute(
+            path: 'edit',
+            builder: (context, state) =>
+                ContactFormScreen(existingContact: state.extra as Contact?),
+          ),
+        ],
       ),
     ],
   );
