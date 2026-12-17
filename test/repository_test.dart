@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mocktail/mocktail.dart';
 
-import 'package:contacts_manager/data/sqlite_contact_repository.dart';
+import 'package:contacts_manager/data/contact_data_sources.dart';
 
 class MockHttpClient extends Mock implements http.Client {}
 
@@ -20,7 +20,7 @@ void main() {
       ),
     );
 
-    final repository = SqliteContactRepository(client: client);
+    final repository = DummyJsonContactRemoteDataSource(client: client);
     final contacts = await repository.fetchPage(skip: 0);
 
     expect(contacts.single.fullName, 'Grace Hopper');
@@ -33,7 +33,7 @@ void main() {
     when(
       () => client.get(any()),
     ).thenAnswer((_) async => http.Response('', 503));
-    final repository = SqliteContactRepository(client: client);
+    final repository = DummyJsonContactRemoteDataSource(client: client);
 
     expect(
       () => repository.fetchPage(skip: 0),

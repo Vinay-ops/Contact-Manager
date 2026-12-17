@@ -229,6 +229,11 @@ class _ContactsScreenState extends State<ContactsScreen> {
               ],
             ),
           ],
+        if (ctrl.isLoadingPage)
+          const Padding(
+            padding: EdgeInsets.all(20),
+            child: Center(child: CircularProgressIndicator()),
+          ),
       ],
     );
   }

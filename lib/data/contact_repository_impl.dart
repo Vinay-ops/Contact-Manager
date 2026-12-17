@@ -1,0 +1,32 @@
+import '../domain/contact_repository.dart';
+import '../domain/data_sources.dart';
+import '../models/contact.dart';
+import 'sync_queue.dart';
+
+final class ContactRepositoryImpl implements OfflineContactRepository {
+  ContactRepositoryImpl({required this.local, required this.remote, required this.connectivity, required this.syncQueue});
+  final ContactLocalDataSource local;
+  final ContactRemoteDataSource remote;
+  final ConnectivityService connectivity;
+  final SyncQueue syncQueue;
+
+  @override Future<List<Contact>> loadLocal() => local.loadContacts();
+  @override Future<List<Contact>> fetchPage({required int skip, int limit = 20}) async {
+    if (!await connectivity.isOnline) return const [];
+    final contacts = await remote.fetchPage(skip: skip, limit: limit);
+    for (final contact in contacts) {
+      await local.saveContact(contact);
+    }
+    return contacts;
+  }
+  @override Future<void> save(Contact contact) => local.saveContact(contact);
+  @override Future<void> remove(String id) => local.deleteContact(id);
+  @override Future<void> enqueue(String action, Contact contact) => syncQueue.enqueue(action, contact);
+  @override Future<List<Map<String, Object?>>> pendingOperations() => local.pendingOperations();
+  @override Future<void> completeOperation(Object id) => local.completeOperation(id);
+  @override Future<void> failOperation(Object id, int attempts) => local.failOperation(id, attempts, DateTime.now());
+  @override
+  Future<void> syncPending() => syncQueue.flush();
+  @override Future<bool> get isOnline => connectivity.isOnline;
+  @override Stream<bool> get connectivityChanges => connectivity.changes;
+}

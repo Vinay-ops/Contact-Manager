@@ -1,0 +1,25 @@
+import '../models/contact.dart';
+
+abstract interface class ContactLocalDataSource {
+  Future<List<Contact>> loadContacts();
+  Future<void> saveContact(Contact contact);
+  Future<void> deleteContact(String id);
+  Future<List<Map<String, Object?>>> pendingOperations();
+  Future<void> enqueue(String action, Contact contact);
+  Future<void> completeOperation(Object id);
+  Future<void> failOperation(Object id, int retryCount, DateTime nextRetryAt);
+  Future<void> markSyncStatus(String contactId, ContactSyncStatus status);
+  Future<void> replaceContactId(String oldId, Contact contact);
+}
+
+abstract interface class ContactRemoteDataSource {
+  Future<List<Contact>> fetchPage({required int skip, int limit = 20});
+  Future<Contact?> create(Contact contact);
+  Future<void> update(Contact contact);
+  Future<void> delete(String id);
+}
+
+abstract interface class ConnectivityService {
+  Future<bool> get isOnline;
+  Stream<bool> get changes;
+}

@@ -10,14 +10,19 @@ void main() {
 }
 
 class ContactsManagerApp extends ConsumerStatefulWidget {
-  const ContactsManagerApp({super.key});
+  const ContactsManagerApp({super.key, this.autoRefresh = true});
+
+  final bool autoRefresh;
 
   @override
   ConsumerState<ContactsManagerApp> createState() => _ContactsManagerAppState();
 }
 
 class _ContactsManagerAppState extends ConsumerState<ContactsManagerApp> {
-  ContactsController get _controller => ref.read(contactsControllerProvider);
+  ContactsController get _controller {
+    final controller = ref.read(contactsControllerProvider);
+    return controller;
+  }
 
   @override
   void dispose() {

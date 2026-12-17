@@ -1,32 +1,81 @@
 # Contacts Manager
 
-Offline-first Flutter contacts manager using the existing screens unchanged.
+Offline-first Flutter contacts manager using SQLite, Riverpod, GoRouter, and DummyJSON.
 
-## Run and test
+## Requirements and commands
 
-```bash
+The project targets Flutter 3.44.1 stable and Dart 3.12.1.
+
+```powershell
 flutter pub get
 flutter run
-flutter test --coverage
 flutter analyze
+flutter test --coverage
 ```
-
-The project targets Flutter stable 3.44.1 with Dart 3.12.1.
 
 ## Architecture
 
-`screens/widgets -> Riverpod -> ContactsController -> repository -> SQLite/HTTP`
+```mermaid
+flowchart TD
+  UI[screens and widgets] --> R[Riverpod providers]
+  R --> C[ContactsController]
+  C --> U[domain use-cases]
+  U --> I[ContactRepository interface]
+  I --> IM[ContactRepositoryImpl]
+  IM --> L[SQLite local data source]
+  IM --> Q[Persistent sync queue]
+  IM --> N[DummyJSON remote data source]
+  IM --> K[Connectivity service]
+```
 
-Screens observe `ContactsController` through Riverpod; widgets never perform database or network work. The repository contract, concrete SQLite/HTTP implementation, typed data exceptions, and composition root live under `lib/domain`, `lib/data`, and `lib/di`. SQLite is the local source of truth. DummyJSON is fetched in pages of 20 and records are upserted into the local store.
+The UI observes presentation state and never accesses data sources. Use-cases depend only on the abstract repository, and Riverpod providers are overridable in tests.
 
-## Offline and sync behavior
+Riverpod provides explicit dependency injection without global service locators and makes repository/use-case replacement straightforward in tests. SQLite is the source of truth because it preserves contacts and queued mutations across launches and offline periods.
 
-Contacts are written locally first. Offline create, edit, and delete operations are appended to a FIFO SQLite queue and shown with pending status in the sync log. Connectivity changes trigger a queue flush; requests have an eight-second timeout, and a failed flush stops at the failed item so ordering is preserved for the next retry.
+## Offline and synchronization
 
-The ordering conflict case is edit-then-delete while offline: both queue entries retain insertion order, so the edit is sent before the delete. The final server intent is deletion, while the UI removes the row immediately. DummyJSON mutations are simulated, so the local database remains authoritative after a successful response.
+Mutations are written locally first and placed in a persistent queue. Queue records contain the action, payload, retry count, and `nextRetryAt`. Flushes skip records whose retry time has not arrived, use capped exponential backoff, and stop retrying after the maximum attempt count; the affected contact is marked `failed`. Successful records are marked `synced` and removed from the queue. Connectivity restoration triggers a flush, while a connection loss leaves the queue record pending.
 
-Search is local and debounced by 350ms, so it works without connectivity and avoids stale keystroke requests. Pull-to-refresh and near-end pagination are connected to the existing list behavior; pagination never loads the complete remote dataset at once.
+Queue compaction handles the required ordering cases:
 
-## Assumptions and known limitations
+- create → edit remains one create with the latest payload;
+- create → delete removes both operations and never calls the server;
+- edit → delete keeps only the delete;
+- a successful create response can replace a temporary local ID with the returned server ID.
 
-DummyJSON mutation endpoints do not persist changes by design; synchronization success means the simulated endpoint accepted the operation. The existing visual styling was intentionally preserved. Name, email, and phone validation are enforced by the supplied form behavior. CI runs analysis and tests on every push and pull request. Current tests cover the main create/detail flow, repository mapping/failure behavior, widget behavior, serialization, queue ordering/backoff, and golden rendering. The latest local run reports 866/1181 covered lines (73.33%). Coverage is generated at `coverage/lcov.info`; debug and release APKs are generated under `build/app/outputs/flutter-apk/`.
+The list displays a per-contact sync indicator. The sync screen shows recent mutation entries and pending/failed counts. DummyJSON mutations are simulated by the service, so local SQLite remains authoritative.
+
+Search is local and debounced at 350ms. Pagination stores each loaded page locally and does not load the complete remote dataset at once. The first launch can render an offline empty state when both connectivity and the local cache are unavailable.
+
+## Tests and coverage
+
+Run the complete suite with:
+
+```powershell
+flutter test --coverage
+```
+
+The suite covers contact serialization, remote mapping/error handling, queue policy, the in-memory widget flow, and golden rendering. Generate a domain/data-only percentage from `coverage/lcov.info` with a small `SF`/`DA` line-count script or `genhtml`.
+
+## Completed / Skipped / Known issues
+
+### Completed
+
+- Layered presentation/domain/data structure.
+- Riverpod dependency injection with overridable repository and use-case providers.
+- SQLite local storage and persistent sync queue.
+- Typed network failures and bounded HTTP requests.
+- Local-first create, edit, delete, pagination, search, and sync status indicators.
+- In-memory widget-test repository so Flutter tests do not require a platform SQLite plugin.
+
+### Skipped
+
+- Cursor pagination, city sorting, and additional theme/golden work requested as bonus features.
+- Background sync while the application is terminated.
+
+### Known issues and assumptions
+
+- DummyJSON create/update/delete endpoints are simulated and do not persist server-side.
+- The current test suite uses a fake repository for the widget flow and does not exercise every retry branch end-to-end.
+- A device or emulator is required for validating platform-specific SQLite behavior.
+- A sync success means the simulated remote endpoint accepted the mutation; the local database remains the source of truth.

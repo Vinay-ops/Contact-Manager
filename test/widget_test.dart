@@ -2,12 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:contacts_manager/main.dart';
+import 'package:contacts_manager/state/providers.dart';
+
+import 'helpers/fake_contact_repository.dart';
 
 void main() {
   testWidgets(
     'Starts with empty state (no mock data) and supports create/detail/edit/sync',
     (WidgetTester tester) async {
-      await tester.pumpWidget(const ProviderScope(child: ContactsManagerApp()));
+      final repository = FakeContactRepository();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            contactRepositoryProvider.overrideWithValue(repository),
+          ],
+          child: const ContactsManagerApp(),
+        ),
+      );
       await tester.pump(const Duration(milliseconds: 2600));
       await tester.pumpAndSettle();
 

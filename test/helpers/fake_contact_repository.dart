@@ -1,0 +1,90 @@
+import 'dart:async';
+
+import 'package:contacts_manager/domain/contact_repository.dart';
+import 'package:contacts_manager/models/contact.dart';
+
+final class FakeContactRepository implements ContactRepository {
+  FakeContactRepository({this._online = true});
+
+  final _contacts = <String, Contact>{};
+  final _connectivity = StreamController<bool>.broadcast();
+  bool _online;
+
+  bool get online => _online;
+  set online(bool value) {
+    if (_online == value) return;
+    _online = value;
+    _connectivity.add(value);
+  }
+
+  @override
+  Future<List<Contact>> loadLocal() async => _contacts.values.toList();
+
+  @override
+  Future<List<Contact>> fetchPage({required int skip, int limit = 20}) async =>
+      const [];
+
+  @override
+  Future<void> save(Contact contact) async {
+    _contacts[contact.id] = contact.copyWith(
+      syncStatus: ContactSyncStatus.pending,
+    );
+  }
+
+  @override
+  Future<void> remove(String id) async {
+    final contact = _contacts[id];
+    if (contact != null) {
+      _contacts[id] = contact.copyWith(syncStatus: ContactSyncStatus.pending);
+    }
+    _contacts.remove(id);
+  }
+
+  @override
+  Future<void> enqueue(String action, Contact contact) async {
+    if (action == 'delete') {
+      _contacts.remove(contact.id);
+    } else {
+      _contacts[contact.id] = contact.copyWith(
+        syncStatus: ContactSyncStatus.pending,
+      );
+    }
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> pendingOperations() async => const [];
+
+  @override
+  Future<void> completeOperation(Object id) async {}
+
+  @override
+  Future<void> failOperation(Object id, int attempts) async {}
+
+  Future<void> markSyncStatus(String contactId, ContactSyncStatus status) async {
+    final contact = _contacts[contactId];
+    if (contact != null) _contacts[contactId] = contact.copyWith(syncStatus: status);
+  }
+
+  Future<void> replaceContactId(String oldId, Contact contact) async {
+    _contacts.remove(oldId);
+    _contacts[contact.id] = contact;
+  }
+
+  @override
+  Future<void> syncPending() async {
+    if (!_online) return;
+    for (final entry in _contacts.entries.toList()) {
+      _contacts[entry.key] = entry.value.copyWith(
+        syncStatus: ContactSyncStatus.synced,
+      );
+    }
+  }
+
+  @override
+  Future<bool> get isOnline async => _online;
+
+  @override
+  Stream<bool> get connectivityChanges => _connectivity.stream;
+
+  Future<void> dispose() => _connectivity.close();
+}

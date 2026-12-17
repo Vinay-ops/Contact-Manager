@@ -6,7 +6,19 @@ sealed class ContactDataException implements Exception {
   String toString() => message;
 }
 
-final class ContactNetworkException extends ContactDataException {
+final class NetworkFailure extends ContactDataException {
+  const NetworkFailure(super.message, {super.cause});
+}
+
+final class TimeoutFailure extends NetworkFailure {
+  const TimeoutFailure(super.message, {super.cause});
+}
+
+final class ServerFailure extends NetworkFailure {
+  const ServerFailure(super.message, {super.cause});
+}
+
+final class ContactNetworkException extends NetworkFailure {
   const ContactNetworkException(super.message, {super.cause});
 }
 
