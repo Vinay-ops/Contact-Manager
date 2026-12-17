@@ -4,7 +4,14 @@ Offline-first Flutter contacts manager using SQLite, Riverpod, GoRouter, and Dum
 
 ## Requirements and commands
 
-The project targets Flutter 3.44.1 stable and Dart 3.12.1.
+Verified local toolchain output:
+
+```text
+Flutter 3.44.1 • channel stable • https://github.com/flutter/flutter.git
+Framework • revision 924134a44c (7 months ago) • 2026-05-29 12:13:22 -0400
+Engine • hash 39b1f7043775b9578bbb26a1676e79c4e31c8b5e (revision c416acfeb8) (6 months ago) • 2026-05-27 20:19:31.000Z
+Tools • Dart 3.12.1 • DevTools 2.57.0
+```
 
 ```powershell
 flutter pub get
@@ -29,6 +36,8 @@ flowchart TD
 ```
 
 The UI observes presentation state and never accesses data sources. Use-cases depend only on the abstract repository, and Riverpod providers are overridable in tests.
+
+`package:http` is used because it is explicitly allowed by the brief and has a smaller surface area for this app. Every request has an eight-second timeout; the data source converts timeout, HTTP status, and other transport failures into typed contact failures before they reach the repository or controller.
 
 Riverpod provides explicit dependency injection without global service locators and makes repository/use-case replacement straightforward in tests. SQLite is the source of truth because it preserves contacts and queued mutations across launches and offline periods.
 
@@ -63,7 +72,7 @@ The suite covers contact serialization, remote mapping/error handling, queue pol
 
 - Layered presentation/domain/data structure.
 - Riverpod dependency injection with overridable repository and use-case providers.
-- SQLite local storage and persistent sync queue.
+- SQLite local storage and persistent sync queue with retry metadata.
 - Typed network failures and bounded HTTP requests.
 - Local-first create, edit, delete, pagination, search, and sync status indicators.
 - In-memory widget-test repository so Flutter tests do not require a platform SQLite plugin.
@@ -76,6 +85,7 @@ The suite covers contact serialization, remote mapping/error handling, queue pol
 ### Known issues and assumptions
 
 - DummyJSON create/update/delete endpoints are simulated and do not persist server-side.
-- The current test suite uses a fake repository for the widget flow and does not exercise every retry branch end-to-end.
+- The widget flow uses a fake repository; SQLite queue behavior is covered with `sqflite_common_ffi`.
+- Coverage is 70.3% for `lib/domain` and `lib/data` lines (`116/165` from `coverage/lcov.info`).
 - A device or emulator is required for validating platform-specific SQLite behavior.
 - A sync success means the simulated remote endpoint accepted the mutation; the local database remains the source of truth.
