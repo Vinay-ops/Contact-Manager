@@ -14,10 +14,10 @@ Tools • Dart 3.12.1 • DevTools 2.57.0
 ```
 
 ```powershell
-flutter pub get
-flutter run
-flutter analyze
-flutter test --coverage
+cmd /c "flutter pub get"
+cmd /c "flutter run"
+cmd /c "flutter analyze"
+cmd /c "flutter test --coverage"
 ```
 
 ## Architecture
@@ -43,7 +43,7 @@ Riverpod provides explicit dependency injection without global service locators 
 
 ## Offline and synchronization
 
-Create and edit mutations save the contact and its queue record in one SQLite transaction. The form remains open and reports a storage error if that transaction fails. Successful local saves appear from the local database with pending status before synchronization. Queue records contain the action, payload, retry count, and `nextRetryAt`. Flushes skip records whose retry time has not arrived, use capped exponential backoff, and stop retrying after the maximum attempt count; the affected contact is marked `failed`. Successful records are marked `synced` and removed from the queue. Connectivity restoration triggers a flush, while a connection loss leaves the queue record pending.
+Create, edit, and delete mutations write local data and their queue changes in one SQLite transaction. Create/edit forms remain open and show a snackbar if persistence fails. A delete removes the row from the controller immediately; a persistence failure restores it and shows an error. Successful local saves appear from the local database with pending status before synchronization. Queue records contain the action, payload, retry count, and `nextRetryAt`. Flushes skip records whose retry time has not arrived and use capped exponential backoff. After five failed attempts, an item is marked `failed` and automatic flushes leave it untouched; the user's Retry action resets its retry count and queues it again. Successful records are marked `synced` and removed from the queue. Connectivity restoration triggers a flush, while a connection loss leaves the queue record pending.
 
 Queue compaction handles the required ordering cases:
 
@@ -54,17 +54,18 @@ Queue compaction handles the required ordering cases:
 
 The list displays a per-contact sync indicator. The sync screen shows recent mutation entries and pending/failed counts. DummyJSON mutations are simulated by the service, so local SQLite remains authoritative.
 
-Search is local and debounced at 350ms. Pagination stores each loaded page locally and does not load the complete remote dataset at once. The first launch can render an offline empty state when both connectivity and the local cache are unavailable.
+Search is debounced at 350ms. While online, it calls DummyJSON's `/users/search?q=...`, upserts remote matches into SQLite only when the matching local contact is absent or already `synced`, then returns a local SQLite query. Pending, syncing, and failed local changes are preserved. When offline or when the remote search fails, results come only from the local query; network results are never passed directly to the UI. Pagination stores each online page locally and reads a local page while offline; it does not load the complete remote dataset at once. The first launch can render an empty state when neither the service nor the local cache provides contacts.
 
 ## Tests and coverage
 
-Run the complete suite with:
+Run analysis and the complete test suite with:
 
 ```powershell
-flutter test --coverage
+cmd /c "flutter analyze"
+cmd /c "flutter test --coverage"
 ```
 
-The suite covers contact serialization, remote mapping/error handling, queue policy, the in-memory widget flow, and golden rendering. Generate a domain/data-only percentage from `coverage/lcov.info` with a small `SF`/`DA` line-count script or `genhtml`.
+The suite covers contact serialization/equality, repository behavior, remote mapping/error handling, queue policy, form and detail layouts, the in-memory widget flow, and golden rendering. The current line coverage for `lib/domain` and `lib/data` is 81.0% (187/231 executable lines), calculated from `coverage/lcov.info`.
 
 ## Completed / Skipped / Known issues
 
@@ -75,18 +76,20 @@ The suite covers contact serialization, remote mapping/error handling, queue pol
 - SQLite local storage and persistent sync queue with retry metadata.
 - Typed network failures and bounded HTTP requests.
 - Local-first create, edit, delete, pagination, search, and sync status indicators.
+- Online search results are upserted before the local query is returned; offline and failed remote searches use local data only.
+- Failed sync items stop auto-retrying after five attempts and resume only through the user's Retry action.
 - In-memory widget-test repository so Flutter tests do not require a platform SQLite plugin.
 
 ### Skipped
 
-- Cursor pagination, city sorting, and additional theme/golden work requested as bonus features.
-- Background sync while the application is terminated.
+- City sorting and cursor pagination are not implemented.
+- No background/WorkManager sync runs while the application is terminated.
 
 ### Known issues and assumptions
 
 - DummyJSON create/update/delete endpoints are simulated and do not persist server-side.
 - DummyJSON may return 404 for PUT/DELETE of an ID returned by a simulated local create. For contacts marked `createdLocally`, those mutation 404s are treated as simulated success; 404s for contacts fetched from the API remain real failures and are retried.
+- Search results do not overwrite local contacts with pending, syncing, or failed changes. Other remote updates are not merged field-by-field.
 - The widget flow uses a fake repository; SQLite queue behavior is covered with `sqflite_common_ffi`.
-- Coverage is 70.3% for `lib/domain` and `lib/data` lines (`116/165` from `coverage/lcov.info`).
 - A device or emulator is required for validating platform-specific SQLite behavior.
 - A sync success means the simulated remote endpoint accepted the mutation; the local database remains the source of truth.
