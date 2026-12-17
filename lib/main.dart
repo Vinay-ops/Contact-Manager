@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'screens/home_shell.dart';
+import 'screens/splash_screen.dart';
 import 'state/contacts_controller.dart';
 import 'theme/app_theme.dart';
 import 'di/service_locator.dart';
@@ -18,6 +19,7 @@ class ContactsManagerApp extends StatefulWidget {
 class _ContactsManagerAppState extends State<ContactsManagerApp> {
   final ContactsController _controller = ServiceLocator.instance
       .createContactsController();
+  bool _showSplash = true;
 
   @override
   void dispose() {
@@ -31,7 +33,14 @@ class _ContactsManagerAppState extends State<ContactsManagerApp> {
       title: 'Contacts Manager',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: HomeShell(controller: _controller),
+      home: _showSplash
+          ? SplashScreen(
+              onFinished: () {
+                if (!mounted) return;
+                setState(() => _showSplash = false);
+              },
+            )
+          : HomeShell(controller: _controller),
     );
   }
 }
