@@ -187,36 +187,50 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
     final title = widget.isEditing ? 'Edit Contact' : 'New Contact';
     final photoActionLabel = widget.isEditing ? 'Change Photo' : 'Add Photo';
     final submitLabel = widget.isEditing ? 'Save Changes' : 'Save Contact';
+    final compactHeader = MediaQuery.textScalerOf(context).scale(16) >= 28;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         centerTitle: true,
-        leadingWidth: 80,
-        leading: TextButton(
-          onPressed: () => context.pop(),
-          child: const Text(
-            'Cancel',
-            style: TextStyle(
-              color: AppColors.primaryLink,
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-        title: Text(title),
+        leadingWidth: compactHeader ? 56 : 80,
+        leading: compactHeader
+            ? IconButton(
+                tooltip: 'Cancel',
+                onPressed: () => context.pop(),
+                icon: const Icon(Icons.close_rounded),
+              )
+            : TextButton(
+                onPressed: () => context.pop(),
+                child: const Text(
+                  'Cancel',
+                  style: TextStyle(
+                    color: AppColors.primaryLink,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
-          TextButton(
-            onPressed: _isSaving ? null : _save,
-            child: const Text(
-              'Save',
-              style: TextStyle(
-                color: AppColors.primaryLink,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
+          if (compactHeader)
+            IconButton(
+              tooltip: 'Save',
+              onPressed: _isSaving ? null : _save,
+              icon: const Icon(Icons.check_rounded),
+            )
+          else
+            TextButton(
+              onPressed: _isSaving ? null : _save,
+              child: const Text(
+                'Save',
+                style: TextStyle(
+                  color: AppColors.primaryLink,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-          ),
           const SizedBox(width: 4),
         ],
       ),
