@@ -25,7 +25,19 @@ cmd /c "flutter build apk --debug"
 
 ## Submission artifact
 
-No APK or screen recording is stored in this repository. Build a debug APK with the command above and attach the APK or a 60–90 second demo recording separately when submitting; do not commit generated artifacts.
+No APK or screen recording is stored in this repository; do not commit generated artifacts. Build a release APK and attach it as a zip when submitting:
+
+```powershell
+cmd /c "flutter build apk --release --split-per-abi"
+```
+
+That writes per-architecture release APKs to `build/app/outputs/flutter-apk/`; the `app-arm64-v8a-release.apk` build covers virtually all modern Android phones. Package the APK for upload (`.apk` is not always accepted, but `.zip` is):
+
+```powershell
+Compress-Archive -Path build\app\outputs\flutter-apk\app-arm64-v8a-release.apk -DestinationPath app-arm64-v8a-release.zip
+```
+
+A 60–90 second demo recording may be attached alongside the zip.
 
 ## Architecture
 
