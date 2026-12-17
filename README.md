@@ -20,24 +20,28 @@ cmd /c "flutter pub get"
 cmd /c "flutter run"
 cmd /c "flutter analyze"
 cmd /c "flutter test --coverage"
-cmd /c "flutter build apk --debug"
+cmd /c "flutter build apk --release"
 ```
 
 ## Submission artifact
 
-No APK or screen recording is stored in this repository; do not commit generated artifacts. Build a release APK and attach it as a zip when submitting:
+No APK or screen recording is stored in this repository; do not commit generated artifacts.
+
+CI builds and publishes the artifact: pushing a `v*` tag runs the test suite and then, on success, builds the release APK and attaches `app-release.zip` to a GitHub Release named after the tag (e.g. tag `v2.0` → release `v2.0`).
 
 ```powershell
-cmd /c "flutter build apk --release --split-per-abi"
+git tag v2.0
+git push origin v2.0
 ```
 
-That writes per-architecture release APKs to `build/app/outputs/flutter-apk/`; the `app-arm64-v8a-release.apk` build covers virtually all modern Android phones. Package the APK for upload (`.apk` is not always accepted, but `.zip` is):
+To build and package it locally instead:
 
 ```powershell
-Compress-Archive -Path build\app\outputs\flutter-apk\app-arm64-v8a-release.apk -DestinationPath app-arm64-v8a-release.zip
+cmd /c "flutter build apk --release"
+Compress-Archive -Path build\app\outputs\flutter-apk\app-release.apk -DestinationPath app-release.zip
 ```
 
-A 60–90 second demo recording may be attached alongside the zip.
+`flutter build apk` produces a single universal `app-release.apk` at `build/app/outputs/flutter-apk/`, containing all CPU architectures, so it installs on any Android phone. A 60–90 second demo recording may be attached alongside the zip.
 
 ## Architecture
 
