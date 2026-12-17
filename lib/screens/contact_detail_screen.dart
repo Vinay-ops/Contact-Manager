@@ -21,13 +21,7 @@ class ContactDetailScreen extends StatelessWidget {
   final String contactId;
 
   Future<void> _openEdit(BuildContext context, Contact contact) async {
-    final updated = await context.push<Contact>(
-      '/contacts/${contact.id}/edit',
-      extra: contact,
-    );
-    if (updated != null) {
-      controller.updateContact(updated);
-    }
+    await context.push<Contact>('/contacts/${contact.id}/edit', extra: contact);
   }
 
   Future<void> _confirmDelete(BuildContext context, Contact contact) async {

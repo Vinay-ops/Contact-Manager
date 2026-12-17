@@ -33,6 +33,7 @@ final class ContactRepositoryImpl implements OfflineContactRepository {
     return contacts.where((contact) => contact.fullName.toLowerCase().contains(value) || contact.email.toLowerCase().contains(value) || contact.phone.toLowerCase().contains(value)).toList();
   }
   @override Future<void> save(Contact contact) => local.saveContact(contact);
+  @override Future<void> saveAndEnqueue(String action, Contact contact) => local.saveAndEnqueue(action, contact);
   @override Future<void> remove(String id) => local.deleteContact(id);
   @override Future<void> enqueue(String action, Contact contact) => syncQueue.enqueue(action, contact);
   @override Future<List<Map<String, Object?>>> pendingOperations() => local.pendingOperations();

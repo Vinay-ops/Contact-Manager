@@ -119,14 +119,54 @@ class ContactsController extends ChangeNotifier {
     _isInitializing = false;
     notifyListeners();
   }
-  void _recordSyncEvent(SyncQueueEvent event) { final index = _contacts.indexWhere((contact) => contact.id == event.contact.id); if (index >= 0) _contacts[index] = _contacts[index].copyWith(syncStatus: event.status); _log(event.contact, event.description, event.status); notifyListeners(); }
+  void _recordSyncEvent(SyncQueueEvent event) {
+    final index = _contacts.indexWhere((contact) => contact.id == event.contact.id);
+    if (index >= 0) {
+      _contacts[index] = _contacts[index].copyWith(syncStatus: event.status);
+    }
+    _log(event.contact, event.description, event.status);
+    notifyListeners();
+  }
+  Future<void> _reloadLocalContacts() async {
+    final contacts = await _searchContacts('');
+    _contacts
+      ..clear()
+      ..addAll(contacts);
+    final query = _searchQuery.trim().toLowerCase();
+    _searchMatches = query.isEmpty
+        ? null
+        : contacts.where((contact) =>
+            contact.fullName.toLowerCase().contains(query) ||
+            contact.email.toLowerCase().contains(query) ||
+            contact.phone.toLowerCase().contains(query)).toList();
+  }
   Future<void> refresh() async { _skip = 0; _hasMore = true; try { final page = await _refreshContacts(); for (final c in page) { if (findById(c.id) == null) { _contacts.add(c); } } _skip = page.length; _hasMore = page.length == 20; await retrySync(); _apiErrorMessage = null; notifyListeners(); } catch (_) { _apiErrorMessage = 'Could not reach the contacts service. Showing saved contacts.'; notifyListeners(); } }
-  Future<void> loadNextPage() async { if (_searchQuery.trim().isNotEmpty || !_hasMore || isOffline || _isLoadingPage) return; _isLoadingPage = true; notifyListeners(); try { await _fetchPage(); } catch (_) { setApiError('We could not load more contacts right now. Please try again.'); } finally { _isLoadingPage = false; notifyListeners(); } }
+  Future<void> loadNextPage() async {
+    if (_searchQuery.trim().isNotEmpty || !_hasMore || isOffline || _isLoadingPage) {
+      return;
+    }
+    _isLoadingPage = true;
+    notifyListeners();
+    try { await _fetchPage(); } catch (_) { setApiError('We could not load more contacts right now. Please try again.'); } finally { _isLoadingPage = false; notifyListeners(); }
+  }
   Future<void> retryNextPage() async { clearApiError(); await loadNextPage(); }
   Future<void> _fetchPage() async { final page = await _loadContactsPage(skip: _skip); for (final c in page) { if (findById(c.id) == null) { _contacts.add(c); } } _skip += page.length; _hasMore = page.length == 20; _lastSyncedAt = DateTime.now(); notifyListeners(); }
-  Future<void> addContact(Contact c) async { final saved = c.copyWith(syncStatus: isOffline ? ContactSyncStatus.pending : ContactSyncStatus.synced); _contacts.add(saved); final localContact = await _createContact(saved); final index = _contacts.indexWhere((item) => item.id == localContact.id); if (index >= 0) _contacts[index] = localContact; _log(localContact, isOffline ? 'New contact queued' : 'Contact created', localContact.syncStatus); notifyListeners(); if (!isOffline) retrySync(); }
-  Future<void> updateContact(Contact c) async { final i = _contacts.indexWhere((item) => item.id == c.id); if (i < 0) return; final saved = c.copyWith(syncStatus: isOffline ? ContactSyncStatus.pending : ContactSyncStatus.synced); _contacts[i] = saved; await _updateContact(saved); _log(saved, isOffline ? 'Profile update queued' : 'Profile details updated', saved.syncStatus); notifyListeners(); if (!isOffline) retrySync(); }
+  Future<void> addContact(Contact c) async {
+    final localContact = await _createContact(c.copyWith(syncStatus: ContactSyncStatus.pending));
+    await _reloadLocalContacts();
+    _log(localContact, isOffline ? 'New contact queued' : 'Contact created', ContactSyncStatus.pending);
+    notifyListeners();
+    if (!isOffline) Timer.run(retrySync);
+  }
+  Future<void> updateContact(Contact c) async {
+    final saved = c.copyWith(syncStatus: ContactSyncStatus.pending);
+    await _updateContact(saved);
+    await _reloadLocalContacts();
+    _log(saved, isOffline ? 'Profile update queued' : 'Profile details updated', ContactSyncStatus.pending);
+    notifyListeners();
+    if (!isOffline) Timer.run(retrySync);
+  }
   Future<void> deleteContact(String id) async { final i = _contacts.indexWhere((item) => item.id == id); if (i < 0) return; final c = _contacts.removeAt(i); await _deleteContact(id); _log(c, isOffline ? 'Deletion queued' : 'Contact deleted', isOffline ? ContactSyncStatus.pending : ContactSyncStatus.synced); notifyListeners(); if (!isOffline) retrySync(); }
-  Future<void> retrySync() async { if (isOffline || _isSyncing) return; _isSyncing = true; notifyListeners(); try { await _syncPending(); _contacts..clear()..addAll(await _searchContacts('')); } finally { _isSyncing = false; _lastSyncedAt = DateTime.now(); notifyListeners(); } }
+  Future<void> retrySync() async { if (isOffline || _isSyncing) return; _isSyncing = true; notifyListeners(); try { await _syncPending(); await _reloadLocalContacts(); } finally { _isSyncing = false; _lastSyncedAt = DateTime.now(); notifyListeners(); } }
   @override void dispose() { _debounce?.cancel(); _connectivitySubscription?.cancel(); _syncEventsSubscription?.cancel(); super.dispose(); }
 }

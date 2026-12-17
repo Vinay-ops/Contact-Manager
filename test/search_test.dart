@@ -76,7 +76,9 @@ void main() {
       when(() => repository.isOnline).thenAnswer((_) async => true);
       when(() => repository.search(any())).thenAnswer((invocation) async {
         final query = invocation.positionalArguments.single as String;
-        if (query == 'a') await Future<void>.delayed(const Duration(milliseconds: 100));
+        if (query == 'a') {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
         return [Contact(id: query, firstName: query, lastName: 'result')];
       });
       when(() => repository.connectivityChanges).thenAnswer((_) => const Stream<bool>.empty());
@@ -103,5 +105,66 @@ void main() {
       expect(controller.filteredContacts.single.id, 'al');
       controller.dispose();
     });
+  });
+
+  test('saved contacts refresh local search results without duplicating edits', () async {
+    final repository = FakeContactRepository(online: false, autoSync: false);
+    for (var index = 0; index < 25; index++) {
+      await repository.save(Contact(
+        id: 'api_$index',
+        firstName: index < 2 ? 'Created' : 'Contact',
+        lastName: '$index',
+        email: index < 2
+            ? '${index == 0 ? 'a' : 'z'}-created@example.com'
+            : 'contact$index@example.com',
+      ));
+    }
+    final controller = ContactsController(
+      autoRefresh: false,
+      useCases: _useCases(repository),
+    );
+    await Future<void>.delayed(Duration.zero);
+    controller.setSortOption(ContactSortOption.email);
+    controller.setSearchQuery('created');
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+
+    await controller.addContact(const Contact(
+      id: 'local_created',
+      firstName: 'Created',
+      lastName: 'Contact',
+      email: 'm-created@example.com',
+      phone: '9876543210',
+    ));
+
+    expect(controller.totalCount, 26);
+    expect(controller.filteredContacts.map((contact) => contact.id),
+        ['api_0', 'local_created', 'api_1']);
+    expect(
+      controller.filteredContacts
+          .singleWhere((contact) => contact.id == 'local_created')
+          .syncStatus,
+      ContactSyncStatus.pending,
+    );
+    expect((await repository.loadLocal()).length, 26);
+
+    controller.setSearchQuery('revised');
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    await controller.updateContact(const Contact(
+      id: 'local_created',
+      firstName: 'Revised',
+      lastName: 'Contact',
+      email: 'revised@example.com',
+      phone: '9876543210',
+      syncStatus: ContactSyncStatus.pending,
+      createdLocally: true,
+    ));
+
+    expect(controller.totalCount, 26);
+    expect(controller.filteredContacts.single.id, 'local_created');
+    expect(controller.findById('local_created')?.fullName, 'Revised Contact');
+    expect(repository.mutationCount, 2);
+
+    controller.dispose();
+    await repository.dispose();
   });
 }

@@ -6,11 +6,14 @@ import '../widgets/contact_avatar.dart';
 import '../widgets/form_field_card.dart';
 import '../widgets/primary_button.dart';
 
+int _localContactIdSequence = 0;
+
 /// Reusable Create / Edit contact screen matching both "New Contact" and "Edit Contact" layouts.
 class ContactFormScreen extends StatefulWidget {
-  const ContactFormScreen({super.key, this.existingContact});
+  const ContactFormScreen({super.key, this.existingContact, this.onSave});
 
   final Contact? existingContact;
+  final Future<void> Function(Contact contact)? onSave;
 
   bool get isEditing => existingContact != null;
 
@@ -31,11 +34,14 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
   String? _emailError;
   String? _phoneError;
   bool _isSaving = false;
+  late final String _newContactId;
 
   @override
   void initState() {
     super.initState();
     final c = widget.existingContact;
+    _newContactId =
+        'local_${DateTime.now().microsecondsSinceEpoch}_${_localContactIdSequence++}';
     _firstNameCtrl = TextEditingController(text: c?.firstName ?? '');
     _lastNameCtrl = TextEditingController(text: c?.lastName ?? '');
     _emailCtrl = TextEditingController(text: c?.email ?? '');
@@ -75,7 +81,10 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
     }
 
     final phone = _phoneCtrl.text.trim();
-    if (phone.isEmpty || phone.replaceAll(RegExp(r'\D'), '').length < 7) {
+    final phoneDigits = phone.replaceAll(RegExp(r'\D'), '').length;
+    if (phoneDigits < 7 ||
+        phoneDigits > 15 ||
+        !RegExp(r'^\+?[\d\s().-]+$').hasMatch(phone)) {
       phoneErr = 'Enter a valid phone number';
     }
 
@@ -88,14 +97,26 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
     return firstErr == null && emailErr == null && phoneErr == null;
   }
 
-  void _save() {
+  bool _hasChanges(Contact contact) {
+    final existing = widget.existingContact;
+    return existing == null ||
+        existing.firstName != contact.firstName ||
+        existing.lastName != contact.lastName ||
+        existing.email != contact.email ||
+        existing.phone != contact.phone ||
+        existing.company != contact.company ||
+        existing.address != contact.address ||
+        existing.photoUrl != contact.photoUrl;
+  }
+
+  Future<void> _save() async {
     if (_isSaving) return;
     if (!_validate()) return;
     setState(() => _isSaving = true);
 
     final existing = widget.existingContact;
     final contact = Contact(
-      id: existing?.id ?? 'contact_${DateTime.now().microsecondsSinceEpoch}',
+      id: existing?.id ?? _newContactId,
       firstName: _firstNameCtrl.text.trim(),
       lastName: _lastNameCtrl.text.trim(),
       email: _emailCtrl.text.trim(),
@@ -104,10 +125,22 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
       jobTitle: existing?.jobTitle ?? '',
       address: _addressCtrl.text.trim(),
       photoUrl: _photoUrl,
-      syncStatus: existing?.syncStatus ?? ContactSyncStatus.synced,
+      syncStatus: ContactSyncStatus.pending,
+      createdLocally: existing?.createdLocally ?? false,
     );
 
-    context.pop(contact);
+    try {
+      if (_hasChanges(contact)) await widget.onSave?.call(contact);
+      if (mounted) context.pop(contact);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save contact: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   Future<void> _promptPhotoUrl() async {
@@ -239,6 +272,11 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
                       placeholder: 'Last name',
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
+                      onChanged: (_) {
+                        if (_firstNameError != null) {
+                          setState(() => _firstNameError = null);
+                        }
+                      },
                     ),
                   ],
                 ),

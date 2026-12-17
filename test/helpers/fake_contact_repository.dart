@@ -5,12 +5,16 @@ import 'package:contacts_manager/domain/data_sources.dart';
 import 'package:contacts_manager/models/contact.dart';
 
 final class FakeContactRepository implements ContactRepository {
-  FakeContactRepository({this._online = true});
+  FakeContactRepository({this._online = true, this.autoSync = true});
 
   final _contacts = <String, Contact>{};
   final _connectivity = StreamController<bool>.broadcast();
   final _events = StreamController<SyncQueueEvent>.broadcast();
+  final bool autoSync;
   bool _online;
+  Object? saveError;
+  Future<void> Function()? beforeSave;
+  int mutationCount = 0;
 
   bool get online => _online;
   set online(bool value) {
@@ -29,7 +33,14 @@ final class FakeContactRepository implements ContactRepository {
   @override
   Future<List<Contact>> search(String query) async {
     final value = query.trim().toLowerCase();
-    return (await loadLocal()).where((contact) => contact.fullName.toLowerCase().contains(value) || contact.email.toLowerCase().contains(value) || contact.phone.toLowerCase().contains(value)).toList();
+    return (await loadLocal())
+        .where(
+          (contact) =>
+              contact.fullName.toLowerCase().contains(value) ||
+              contact.email.toLowerCase().contains(value) ||
+              contact.phone.toLowerCase().contains(value),
+        )
+        .toList();
   }
 
   @override
@@ -37,6 +48,20 @@ final class FakeContactRepository implements ContactRepository {
     _contacts[contact.id] = contact.copyWith(
       syncStatus: ContactSyncStatus.pending,
     );
+  }
+
+  @override
+  Future<void> saveAndEnqueue(String action, Contact contact) async {
+    mutationCount++;
+    await beforeSave?.call();
+    if (saveError != null) throw saveError!;
+    if (action == 'delete') {
+      _contacts.remove(contact.id);
+    } else {
+      _contacts[contact.id] = contact.copyWith(
+        syncStatus: ContactSyncStatus.pending,
+      );
+    }
   }
 
   @override
@@ -68,9 +93,14 @@ final class FakeContactRepository implements ContactRepository {
   @override
   Future<void> failOperation(Object id, int attempts) async {}
 
-  Future<void> markSyncStatus(String contactId, ContactSyncStatus status) async {
+  Future<void> markSyncStatus(
+    String contactId,
+    ContactSyncStatus status,
+  ) async {
     final contact = _contacts[contactId];
-    if (contact != null) _contacts[contactId] = contact.copyWith(syncStatus: status);
+    if (contact != null) {
+      _contacts[contactId] = contact.copyWith(syncStatus: status);
+    }
   }
 
   Future<void> replaceContactId(String oldId, Contact contact) async {
@@ -80,7 +110,7 @@ final class FakeContactRepository implements ContactRepository {
 
   @override
   Future<void> syncPending() async {
-    if (!_online) return;
+    if (!_online || !autoSync) return;
     for (final entry in _contacts.entries.toList()) {
       _contacts[entry.key] = entry.value.copyWith(
         syncStatus: ContactSyncStatus.synced,
@@ -97,5 +127,8 @@ final class FakeContactRepository implements ContactRepository {
   @override
   Stream<SyncQueueEvent> get syncEvents => _events.stream;
 
-  Future<void> dispose() async { await _connectivity.close(); await _events.close(); }
+  Future<void> dispose() async {
+    await _connectivity.close();
+    await _events.close();
+  }
 }

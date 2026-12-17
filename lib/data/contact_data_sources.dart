@@ -23,8 +23,12 @@ final class SqliteContactLocalDataSource implements ContactLocalDataSource {
       await db.execute('CREATE TABLE queue (id INTEGER PRIMARY KEY AUTOINCREMENT, contactId TEXT, action TEXT, payload TEXT, attempts INTEGER DEFAULT 0, nextRetryAt INTEGER)');
     },
     onUpgrade: (db, oldVersion, _) async {
-      if (oldVersion < 2) await db.execute('ALTER TABLE queue ADD COLUMN attempts INTEGER DEFAULT 0');
-      if (oldVersion < 3) await db.execute('ALTER TABLE queue ADD COLUMN nextRetryAt INTEGER');
+      if (oldVersion < 2) {
+        await db.execute('ALTER TABLE queue ADD COLUMN attempts INTEGER DEFAULT 0');
+      }
+      if (oldVersion < 3) {
+        await db.execute('ALTER TABLE queue ADD COLUMN nextRetryAt INTEGER');
+      }
     },
   );
 
@@ -45,14 +49,28 @@ final class SqliteContactLocalDataSource implements ContactLocalDataSource {
   );
 
   @override
+  Future<void> saveAndEnqueue(String action, Contact contact) async {
+    final db = await database;
+    await db.transaction((transaction) async {
+      await transaction.insert(
+        'contacts',
+        {'id': contact.id, 'payload': jsonEncode(contact.toJson())},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      await _enqueue(transaction, action, contact);
+    });
+  }
+
+  @override
   Future<void> deleteContact(String id) async => (await database).delete('contacts', where: 'id=?', whereArgs: [id]);
 
   @override
   Future<List<Map<String, Object?>>> pendingOperations() async => (await database).query('queue', orderBy: 'id ASC');
 
   @override
-  Future<void> enqueue(String action, Contact contact) async {
-    final db = await database;
+  Future<void> enqueue(String action, Contact contact) async => _enqueue(await database, action, contact);
+
+  Future<void> _enqueue(DatabaseExecutor db, String action, Contact contact) async {
     final rows = await db.query('queue', where: 'contactId=?', whereArgs: [contact.id], orderBy: 'id ASC');
     if (rows.isNotEmpty) {
       final previous = rows.first['action'] as String;
@@ -60,7 +78,12 @@ final class SqliteContactLocalDataSource implements ContactLocalDataSource {
         await db.delete('queue', where: 'contactId=?', whereArgs: [contact.id]);
         return;
       }
-      await db.update('queue', {'action': action == 'delete' ? 'delete' : previous, 'payload': jsonEncode(contact.toJson()), 'nextRetryAt': null}, where: 'id=?', whereArgs: [rows.first['id']]);
+      await db.update(
+        'queue',
+        {'action': action == 'delete' ? 'delete' : previous, 'payload': jsonEncode(contact.toJson()), 'nextRetryAt': null},
+        where: 'id=?',
+        whereArgs: [rows.first['id']],
+      );
       return;
     }
     await db.insert('queue', {'contactId': contact.id, 'action': action, 'payload': jsonEncode(contact.toJson()), 'attempts': 0, 'nextRetryAt': null});
@@ -105,7 +128,9 @@ final class DummyJsonContactRemoteDataSource implements ContactRemoteDataSource 
     try {
       final response = await request().timeout(const Duration(seconds: 8));
       developer.log('HTTP ${response.statusCode}', name: 'contacts.http');
-      if ((response.statusCode < 200 || response.statusCode >= 300) && !(allowNotFound && response.statusCode == 404)) throw ServerFailure('Contacts are temporarily unavailable.');
+      if ((response.statusCode < 200 || response.statusCode >= 300) && !(allowNotFound && response.statusCode == 404)) {
+        throw ServerFailure('Contacts are temporarily unavailable.');
+      }
       return response;
     } on TimeoutException catch (error) { throw TimeoutFailure('The contacts service timed out.', cause: error); }
     on ContactDataException { rethrow; }

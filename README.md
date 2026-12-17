@@ -43,7 +43,7 @@ Riverpod provides explicit dependency injection without global service locators 
 
 ## Offline and synchronization
 
-Mutations are written locally first and placed in a persistent queue. Queue records contain the action, payload, retry count, and `nextRetryAt`. Flushes skip records whose retry time has not arrived, use capped exponential backoff, and stop retrying after the maximum attempt count; the affected contact is marked `failed`. Successful records are marked `synced` and removed from the queue. Connectivity restoration triggers a flush, while a connection loss leaves the queue record pending.
+Create and edit mutations save the contact and its queue record in one SQLite transaction. The form remains open and reports a storage error if that transaction fails. Successful local saves appear from the local database with pending status before synchronization. Queue records contain the action, payload, retry count, and `nextRetryAt`. Flushes skip records whose retry time has not arrived, use capped exponential backoff, and stop retrying after the maximum attempt count; the affected contact is marked `failed`. Successful records are marked `synced` and removed from the queue. Connectivity restoration triggers a flush, while a connection loss leaves the queue record pending.
 
 Queue compaction handles the required ordering cases:
 

@@ -3,6 +3,7 @@ import '../models/contact.dart';
 abstract interface class ContactLocalDataSource {
   Future<List<Contact>> loadContacts();
   Future<void> saveContact(Contact contact);
+  Future<void> saveAndEnqueue(String action, Contact contact);
   Future<void> deleteContact(String id);
   Future<List<Map<String, Object?>>> pendingOperations();
   Future<void> enqueue(String action, Contact contact);
@@ -26,7 +27,11 @@ abstract interface class ConnectivityService {
 }
 
 final class SyncQueueEvent {
-  const SyncQueueEvent({required this.contact, required this.status, required this.description});
+  const SyncQueueEvent({
+    required this.contact,
+    required this.status,
+    required this.description,
+  });
   final Contact contact;
   final ContactSyncStatus status;
   final String description;

@@ -6,6 +6,7 @@ abstract interface class ContactRepository {
   Future<List<Contact>> fetchPage({required int skip, int limit = 20});
   Future<List<Contact>> search(String query);
   Future<void> save(Contact contact);
+  Future<void> saveAndEnqueue(String action, Contact contact);
   Future<void> remove(String id);
   Future<void> enqueue(String action, Contact contact);
   Future<List<Map<String, Object?>>> pendingOperations();
@@ -17,4 +18,5 @@ abstract interface class ContactRepository {
   Stream<SyncQueueEvent> get syncEvents;
 }
 
-abstract interface class OfflineContactRepository implements ContactRepository {}
+abstract interface class OfflineContactRepository
+    implements ContactRepository {}

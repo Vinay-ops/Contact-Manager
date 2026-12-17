@@ -38,10 +38,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
   }
 
   Future<void> _openAddContact() async {
-    final created = await context.push<Contact>('/contacts/new');
-    if (created != null) {
-      widget.controller.addContact(created);
-    }
+    await context.push<Contact>('/contacts/new');
   }
 
   void _openContactDetail(Contact contact) {

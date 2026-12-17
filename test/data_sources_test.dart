@@ -17,8 +17,12 @@ void main() {
       options: OpenDatabaseOptions(
         version: 3,
         onCreate: (db, _) async {
-          await db.execute('CREATE TABLE contacts (id TEXT PRIMARY KEY, payload TEXT NOT NULL)');
-          await db.execute('CREATE TABLE queue (id INTEGER PRIMARY KEY AUTOINCREMENT, contactId TEXT, action TEXT, payload TEXT, attempts INTEGER DEFAULT 0, nextRetryAt INTEGER)');
+          await db.execute(
+            'CREATE TABLE contacts (id TEXT PRIMARY KEY, payload TEXT NOT NULL)',
+          );
+          await db.execute(
+            'CREATE TABLE queue (id INTEGER PRIMARY KEY AUTOINCREMENT, contactId TEXT, action TEXT, payload TEXT, attempts INTEGER DEFAULT 0, nextRetryAt INTEGER)',
+          );
         },
       ),
     );
@@ -27,7 +31,11 @@ void main() {
     return source;
   }
 
-  const contact = Contact(id: 'local-1', firstName: 'Ada', lastName: 'Lovelace');
+  const contact = Contact(
+    id: 'local-1',
+    firstName: 'Ada',
+    lastName: 'Lovelace',
+  );
 
   test('stores contacts and queue metadata in SQLite', () async {
     final source = await createSource();
@@ -42,13 +50,67 @@ void main() {
     expect(failed['nextRetryAt'], DateTime(2026, 1, 1).millisecondsSinceEpoch);
   });
 
+  test('saves a contact and its queue entry in one transaction', () async {
+    final source = await createSource();
+    final pending = contact.copyWith(syncStatus: ContactSyncStatus.pending);
+    await source.saveAndEnqueue('create', pending);
+
+    expect(
+      (await source.loadContacts()).single.syncStatus,
+      ContactSyncStatus.pending,
+    );
+    final operations = await source.pendingOperations();
+    expect(operations, hasLength(1));
+    expect(operations.single['action'], 'create');
+    expect(operations.single['contactId'], pending.id);
+  });
+
+  test('rolls back the contact write when queue insertion fails', () async {
+    final source = await createSource();
+    await (await source.database).execute(
+      "CREATE TRIGGER reject_queue BEFORE INSERT ON queue "
+      "BEGIN SELECT RAISE(ABORT, 'queue unavailable'); END",
+    );
+
+    await expectLater(
+      source.saveAndEnqueue('create', contact),
+      throwsA(anything),
+    );
+
+    expect(await source.loadContacts(), isEmpty);
+    expect(await source.pendingOperations(), isEmpty);
+  });
+
+  test(
+    'repeated edits replace one local contact and compact to one queue item',
+    () async {
+      final source = await createSource();
+      await source.saveAndEnqueue('update', contact);
+      final updated = contact.copyWith(firstName: 'Grace');
+      await source.saveAndEnqueue('update', updated);
+
+      expect(await source.loadContacts(), hasLength(1));
+      expect((await source.loadContacts()).single.firstName, 'Grace');
+      final operations = await source.pendingOperations();
+      expect(operations, hasLength(1));
+      expect(operations.single['action'], 'update');
+      final payload = Contact.fromJson(
+        jsonDecode(operations.single['payload']! as String)
+            as Map<String, dynamic>,
+      );
+      expect(payload.firstName, 'Grace');
+    },
+  );
+
   test('compacts create/edit, create/delete, and edit/delete', () async {
     final source = await createSource();
     await source.enqueue('create', contact);
     await source.enqueue('update', contact.copyWith(firstName: 'Grace'));
     var rows = await source.pendingOperations();
     expect(rows, hasLength(1));
-    final merged = Contact.fromJson(jsonDecode(rows.single['payload']! as String) as Map<String, dynamic>);
+    final merged = Contact.fromJson(
+      jsonDecode(rows.single['payload']! as String) as Map<String, dynamic>,
+    );
     expect(merged.firstName, 'Grace');
 
     await source.enqueue('delete', contact);
@@ -60,4 +122,3 @@ void main() {
     expect(rows.single['action'], 'delete');
   });
 }
-

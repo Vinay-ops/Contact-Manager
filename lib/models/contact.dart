@@ -71,8 +71,8 @@ class Contact {
   }
 
   String get initials {
-    final first = firstName.trim().isNotEmpty ? firstName.trim()[0] : '';
-    final last = lastName.trim().isNotEmpty ? lastName.trim()[0] : '';
+    final first = _firstRune(firstName);
+    final last = _firstRune(lastName);
     final result = '$first$last'.toUpperCase();
     return result.isEmpty ? '?' : result;
   }
@@ -122,6 +122,11 @@ class Contact {
       createdLocally: createdLocally ?? this.createdLocally,
     );
   }
+}
+
+String _firstRune(String value) {
+  final trimmed = value.trim();
+  return trimmed.isEmpty ? '' : String.fromCharCode(trimmed.runes.first);
 }
 
 /// Represents a single entry in the "Recent & Pending Changes" list on the Sync screen.

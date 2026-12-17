@@ -22,7 +22,8 @@ GoRouter createAppRouter(ContactsController controller) {
       ),
       GoRoute(
         path: '/contacts/new',
-        builder: (context, state) => const ContactFormScreen(),
+        builder: (context, state) =>
+            ContactFormScreen(onSave: controller.addContact),
       ),
       GoRoute(
         path: '/contacts/:id',
@@ -33,8 +34,10 @@ GoRouter createAppRouter(ContactsController controller) {
         routes: [
           GoRoute(
             path: 'edit',
-            builder: (context, state) =>
-                ContactFormScreen(existingContact: state.extra as Contact?),
+            builder: (context, state) => ContactFormScreen(
+              existingContact: state.extra as Contact?,
+              onSave: controller.updateContact,
+            ),
           ),
         ],
       ),

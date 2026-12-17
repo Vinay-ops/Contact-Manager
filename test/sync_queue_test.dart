@@ -21,6 +21,10 @@ final class QueueLocal implements ContactLocalDataSource {
 
   @override Future<List<Contact>> loadContacts() async => contacts.values.toList();
   @override Future<void> saveContact(Contact contact) async => contacts[contact.id] = contact;
+  @override Future<void> saveAndEnqueue(String action, Contact contact) async {
+    await saveContact(contact);
+    await enqueue(action, contact);
+  }
   @override Future<void> deleteContact(String id) async => contacts.remove(id);
   @override Future<List<Map<String, Object?>>> pendingOperations() async => queue.map(Map<String, Object?>.from).toList();
   @override Future<void> completeOperation(Object id) async => queue.removeWhere((row) => row['id'] == id);
@@ -83,7 +87,7 @@ void main() {
     expect((await local.pendingOperations()).single['action'], 'delete');
   });
 
-  test('flushes on connectivity and maps a temporary id', () async {
+  test('flushes on connectivity and maps a temporary ID', () async {
     local.contacts[contact.id] = contact.copyWith(syncStatus: ContactSyncStatus.pending);
     await local.enqueue('create', contact);
     when(() => remote.create(any())).thenAnswer((_) async => contact.copyWith(id: 'api_99'));
