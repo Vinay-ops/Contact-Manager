@@ -49,8 +49,8 @@ void main() {
       await tester.enterText(fields.at(2), 'alice@example.com');
       await tester.pump();
       await tester.enterText(fields.at(3), '+1 555-0100');
-      await tester.tap(find.text('Save Contact'));
-      await tester.tap(find.text('Save Contact'));
+      await tester.tap(find.text('Save Contact'), warnIfMissed: false);
+      await tester.tap(find.text('Save Contact'), warnIfMissed: false);
       await tester.pumpAndSettle();
 
       // Contact appears in grouped list.

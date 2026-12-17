@@ -3,6 +3,8 @@ import 'package:http/http.dart' as http;
 import 'package:mocktail/mocktail.dart';
 
 import 'package:contacts_manager/data/contact_data_sources.dart';
+import 'package:contacts_manager/data/contact_errors.dart';
+import 'package:contacts_manager/models/contact.dart';
 
 class MockHttpClient extends Mock implements http.Client {}
 
@@ -44,4 +46,30 @@ void main() {
       ),
     );
   });
+
+  test('remote mutations map create IDs and complete update/delete', () async {
+    final client = MockHttpClient();
+    when(() => client.post(any(), headers: any(named: 'headers'), body: any(named: 'body'))).thenAnswer((_) async => http.Response('{"id":99}', 201));
+    when(() => client.put(any(), headers: any(named: 'headers'), body: any(named: 'body'))).thenAnswer((_) async => http.Response('{}', 200));
+    when(() => client.delete(any())).thenAnswer((_) async => http.Response('{}', 200));
+    final remote = DummyJsonContactRemoteDataSource(client: client);
+    const contact = Contact(id: 'local-1', firstName: 'Ada', lastName: 'Lovelace');
+    expect((await remote.create(contact))?.id, 'api_99');
+    await remote.update(contact.copyWith(id: 'api_99'));
+    await remote.delete('api_99');
+    verify(() => client.post(any(), headers: any(named: 'headers'), body: any(named: 'body'))).called(1);
+    verify(() => client.put(any(), headers: any(named: 'headers'), body: any(named: 'body'))).called(1);
+    verify(() => client.delete(any())).called(1);
+  });
+
+  test('remote timeout becomes a typed timeout failure', () async {
+    final client = MockHttpClient();
+    when(() => client.get(any())).thenAnswer((_) async {
+      await Future<void>.delayed(const Duration(seconds: 9));
+      return http.Response('{}', 200);
+    });
+    final remote = DummyJsonContactRemoteDataSource(client: client);
+    expect(() => remote.fetchPage(skip: 0), throwsA(isA<TimeoutFailure>()));
+  });
 }
+
