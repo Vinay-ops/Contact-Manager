@@ -14,6 +14,8 @@ final class FakeContactRepository implements ContactRepository {
   bool _online;
   Object? saveError;
   Future<void> Function()? beforeSave;
+  Object? deleteError;
+  Future<void> Function()? beforeDelete;
   int mutationCount = 0;
 
   bool get online => _online;
@@ -62,6 +64,13 @@ final class FakeContactRepository implements ContactRepository {
         syncStatus: ContactSyncStatus.pending,
       );
     }
+  }
+
+  @override
+  Future<void> deleteAndEnqueue(Contact contact) async {
+    await beforeDelete?.call();
+    if (deleteError != null) throw deleteError!;
+    _contacts.remove(contact.id);
   }
 
   @override

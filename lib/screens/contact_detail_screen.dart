@@ -45,8 +45,16 @@ class ContactDetailScreen extends StatelessWidget {
     );
 
     if (confirmed == true && context.mounted) {
-      controller.deleteContact(contact.id);
-      context.pop();
+      try {
+        await controller.deleteContact(contact.id);
+        if (context.mounted) context.pop();
+      } catch (error) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not delete contact: $error')),
+          );
+        }
+      }
     }
   }
 

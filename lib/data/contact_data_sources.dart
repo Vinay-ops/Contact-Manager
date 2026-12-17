@@ -62,6 +62,19 @@ final class SqliteContactLocalDataSource implements ContactLocalDataSource {
   }
 
   @override
+  Future<void> deleteAndEnqueue(Contact contact) async {
+    final db = await database;
+    await db.transaction((transaction) async {
+      await _enqueue(transaction, 'delete', contact);
+      await transaction.delete(
+        'contacts',
+        where: 'id=?',
+        whereArgs: [contact.id],
+      );
+    });
+  }
+
+  @override
   Future<void> deleteContact(String id) async => (await database).delete('contacts', where: 'id=?', whereArgs: [id]);
 
   @override

@@ -25,6 +25,10 @@ final class QueueLocal implements ContactLocalDataSource {
     await saveContact(contact);
     await enqueue(action, contact);
   }
+  @override Future<void> deleteAndEnqueue(Contact contact) async {
+    await enqueue('delete', contact);
+    await deleteContact(contact.id);
+  }
   @override Future<void> deleteContact(String id) async => contacts.remove(id);
   @override Future<List<Map<String, Object?>>> pendingOperations() async => queue.map(Map<String, Object?>.from).toList();
   @override Future<void> completeOperation(Object id) async => queue.removeWhere((row) => row['id'] == id);

@@ -81,6 +81,32 @@ void main() {
     expect(await source.pendingOperations(), isEmpty);
   });
 
+  test('deletes the contact and queues delete in one transaction', () async {
+    final source = await createSource();
+    await source.saveContact(contact);
+    await source.deleteAndEnqueue(contact);
+
+    expect(await source.loadContacts(), isEmpty);
+    final operations = await source.pendingOperations();
+    expect(operations, hasLength(1));
+    expect(operations.single['action'], 'delete');
+    expect(operations.single['contactId'], contact.id);
+  });
+
+  test('rolls back contact deletion when queue insertion fails', () async {
+    final source = await createSource();
+    await source.saveContact(contact);
+    await (await source.database).execute(
+      "CREATE TRIGGER reject_queue BEFORE INSERT ON queue "
+      "BEGIN SELECT RAISE(ABORT, 'queue unavailable'); END",
+    );
+
+    await expectLater(source.deleteAndEnqueue(contact), throwsA(anything));
+
+    expect((await source.loadContacts()).single.id, contact.id);
+    expect(await source.pendingOperations(), isEmpty);
+  });
+
   test(
     'repeated edits replace one local contact and compact to one queue item',
     () async {

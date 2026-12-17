@@ -13,7 +13,6 @@ final class DeleteContact {
         break;
       }
     }
-    if (contact != null) await repository.enqueue('delete', contact);
-    await repository.remove(id);
+    if (contact != null) await repository.deleteAndEnqueue(contact);
   }
 }

@@ -166,7 +166,25 @@ class ContactsController extends ChangeNotifier {
     notifyListeners();
     if (!isOffline) Timer.run(retrySync);
   }
-  Future<void> deleteContact(String id) async { final i = _contacts.indexWhere((item) => item.id == id); if (i < 0) return; final c = _contacts.removeAt(i); await _deleteContact(id); _log(c, isOffline ? 'Deletion queued' : 'Contact deleted', isOffline ? ContactSyncStatus.pending : ContactSyncStatus.synced); notifyListeners(); if (!isOffline) retrySync(); }
+  Future<void> deleteContact(String id) async {
+    final index = _contacts.indexWhere((item) => item.id == id);
+    if (index < 0) return;
+    final contact = _contacts.removeAt(index);
+    notifyListeners();
+    try {
+      await _deleteContact(id);
+    } catch (_) {
+      if (findById(id) == null) {
+        final restoreIndex = index > _contacts.length ? _contacts.length : index;
+        _contacts.insert(restoreIndex, contact);
+        notifyListeners();
+      }
+      rethrow;
+    }
+    _log(contact, isOffline ? 'Deletion queued' : 'Contact deleted', isOffline ? ContactSyncStatus.pending : ContactSyncStatus.synced);
+    notifyListeners();
+    if (!isOffline) retrySync();
+  }
   Future<void> retrySync() async { if (isOffline || _isSyncing) return; _isSyncing = true; notifyListeners(); try { await _syncPending(); await _reloadLocalContacts(); } finally { _isSyncing = false; _lastSyncedAt = DateTime.now(); notifyListeners(); } }
   @override void dispose() { _debounce?.cancel(); _connectivitySubscription?.cancel(); _syncEventsSubscription?.cancel(); super.dispose(); }
 }

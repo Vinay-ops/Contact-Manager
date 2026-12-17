@@ -4,6 +4,7 @@ abstract interface class ContactLocalDataSource {
   Future<List<Contact>> loadContacts();
   Future<void> saveContact(Contact contact);
   Future<void> saveAndEnqueue(String action, Contact contact);
+  Future<void> deleteAndEnqueue(Contact contact);
   Future<void> deleteContact(String id);
   Future<List<Map<String, Object?>>> pendingOperations();
   Future<void> enqueue(String action, Contact contact);
