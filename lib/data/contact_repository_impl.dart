@@ -20,12 +20,28 @@ final class ContactRepositoryImpl implements OfflineContactRepository {
     return contacts;
   }
   @override Future<List<Contact>> search(String query) async {
-    if (!await connectivity.isOnline) return _searchLocal(query);
-    final contacts = await remote.search(query);
-    for (final contact in contacts) {
-      await local.saveContact(contact);
+    final value = query.trim().toLowerCase();
+    if (value.isEmpty) return local.loadContacts();
+    if (!await connectivity.isOnline) return _searchLocal(value);
+
+    late final List<Contact> remoteContacts;
+    try {
+      remoteContacts = await remote.search(value);
+    } catch (_) {
+      return _searchLocal(value);
     }
-    return contacts;
+
+    final existing = {
+      for (final contact in await local.loadContacts()) contact.id: contact,
+    };
+    for (final contact in remoteContacts) {
+      final localContact = existing[contact.id];
+      if (localContact == null ||
+          localContact.syncStatus == ContactSyncStatus.synced) {
+        await local.saveContact(contact);
+      }
+    }
+    return _searchLocal(value);
   }
   Future<List<Contact>> _searchLocal(String query) async {
     final value = query.trim().toLowerCase();
