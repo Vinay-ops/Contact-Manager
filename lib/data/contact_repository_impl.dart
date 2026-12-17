@@ -12,7 +12,10 @@ final class ContactRepositoryImpl implements OfflineContactRepository {
 
   @override Future<List<Contact>> loadLocal() => local.loadContacts();
   @override Future<List<Contact>> fetchPage({required int skip, int limit = 20}) async {
-    if (!await connectivity.isOnline) return const [];
+    if (!await connectivity.isOnline) {
+      final contacts = await local.loadContacts();
+      return contacts.skip(skip).take(limit).toList();
+    }
     final contacts = await remote.fetchPage(skip: skip, limit: limit);
     for (final contact in contacts) {
       await local.saveContact(contact);

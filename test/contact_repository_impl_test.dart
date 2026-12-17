@@ -1,5 +1,6 @@
 import 'package:contacts_manager/data/contact_repository_impl.dart';
 import 'package:contacts_manager/data/sync_queue.dart';
+import 'package:contacts_manager/data/contact_errors.dart';
 import 'package:contacts_manager/domain/data_sources.dart';
 import 'package:contacts_manager/models/contact.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,6 +70,130 @@ void main() {
       verify(() => remote.search('ada')).called(1);
       verify(() => local.saveContact(remoteContact)).called(1);
       verify(() => local.loadContacts()).called(2);
+    },
+  );
+
+  test('online page load stores each remote contact locally', () async {
+    const remoteContact = Contact(
+      id: 'api_12',
+      firstName: 'Grace',
+      lastName: 'Hopper',
+      email: 'grace@example.com',
+    );
+    when(
+      () => remote.fetchPage(skip: 0, limit: 20),
+    ).thenAnswer((_) async => [remoteContact]);
+
+    final results = await repository.fetchPage(skip: 0);
+
+    expect(results, [remoteContact]);
+    expect(stored['api_12']?.firstName, 'Local Grace');
+    verify(() => local.saveContact(remoteContact)).called(1);
+    verifyNever(() => syncQueue.enqueue(any(), any()));
+  });
+
+  test(
+    'offline page load returns a local page without remote access',
+    () async {
+      final contacts = List.generate(
+        4,
+        (index) => Contact(
+          id: 'local_$index',
+          firstName: 'Contact',
+          lastName: '$index',
+        ),
+      );
+      stored.addEntries(
+        contacts.map((contact) => MapEntry(contact.id, contact)),
+      );
+      when(() => connectivity.isOnline).thenAnswer((_) async => false);
+
+      final results = await repository.fetchPage(skip: 1, limit: 2);
+
+      expect(results.map((contact) => contact.id), ['local_1', 'local_2']);
+      verify(() => local.loadContacts()).called(1);
+      verifyNever(() => remote.fetchPage(skip: any(named: 'skip')));
+    },
+  );
+
+  test('offline create, edit, and delete enqueue locally only', () async {
+    when(() => connectivity.isOnline).thenAnswer((_) async => false);
+    when(() => local.saveAndEnqueue(any(), any())).thenAnswer((_) async {});
+    when(() => local.deleteAndEnqueue(any())).thenAnswer((_) async {});
+    const contact = Contact(
+      id: 'local_1',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+    );
+
+    await repository.saveAndEnqueue('create', contact);
+    await repository.saveAndEnqueue(
+      'update',
+      contact.copyWith(firstName: 'Augusta'),
+    );
+    await repository.deleteAndEnqueue(contact);
+
+    final created =
+        verify(
+              () => local.saveAndEnqueue('create', captureAny()),
+            ).captured.single
+            as Contact;
+    final updated =
+        verify(
+              () => local.saveAndEnqueue('update', captureAny()),
+            ).captured.single
+            as Contact;
+    final deleted =
+        verify(() => local.deleteAndEnqueue(captureAny())).captured.single
+            as Contact;
+    expect(created.id, contact.id);
+    expect(updated.firstName, 'Augusta');
+    expect(deleted.id, contact.id);
+    verifyNever(() => remote.create(any()));
+    verifyNever(() => remote.update(any()));
+    verifyNever(() => remote.delete(any()));
+  });
+
+  test('remote timeout remains typed and does not change local data', () async {
+    const localContact = Contact(
+      id: 'api_8',
+      firstName: 'Saved',
+      lastName: 'Contact',
+    );
+    stored[localContact.id] = localContact;
+    when(
+      () => remote.fetchPage(skip: 0, limit: 20),
+    ).thenThrow(const TimeoutFailure('request timed out'));
+
+    await expectLater(
+      repository.fetchPage(skip: 0),
+      throwsA(isA<TimeoutFailure>()),
+    );
+
+    expect(stored, {localContact.id: localContact});
+    verifyNever(() => local.saveContact(any()));
+  });
+
+  test(
+    'remote server failure remains typed and does not change local data',
+    () async {
+      const localContact = Contact(
+        id: 'api_8',
+        firstName: 'Saved',
+        lastName: 'Contact',
+      );
+      stored[localContact.id] = localContact;
+      when(
+        () => remote.fetchPage(skip: 0, limit: 20),
+      ).thenThrow(const ServerFailure('server unavailable'));
+
+      await expectLater(
+        repository.fetchPage(skip: 0),
+        throwsA(isA<ServerFailure>()),
+      );
+
+      expect(stored, {localContact.id: localContact});
+      verifyNever(() => local.saveContact(any()));
     },
   );
 
