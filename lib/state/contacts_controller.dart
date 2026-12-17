@@ -309,10 +309,11 @@ class ContactsController extends ChangeNotifier implements ContactRepository {
     final i = _contacts.indexWhere((x) => x.id == id);
     if (i < 0) return;
     final c = _contacts.removeAt(i);
-    if (isOffline)
+    if (isOffline) {
       _queue('delete', c);
-    else
+    } else {
       _db?.delete('contacts', where: 'id=?', whereArgs: [id]);
+    }
     _log(
       c,
       isOffline ? 'Deletion queued' : 'Contact deleted',

@@ -262,8 +262,9 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
                       textInputAction: TextInputAction.next,
                       errorText: _phoneError,
                       onChanged: (_) {
-                        if (_phoneError != null)
+                        if (_phoneError != null) {
                           setState(() => _phoneError = null);
+                        }
                       },
                     ),
                   ],
