@@ -132,6 +132,74 @@ void main() {
     );
   });
 
+  test('remote upsert preserves a pending local edit', () async {
+    final source = await createSource();
+    final pending = contact.copyWith(
+      firstName: 'Local edit',
+      syncStatus: ContactSyncStatus.pending,
+    );
+    await source.saveAndEnqueue('update', pending);
+
+    await source.upsertRemoteContact(
+      contact.copyWith(firstName: 'Server value'),
+    );
+
+    expect((await source.loadContacts()).single, pending);
+    expect((await source.pendingOperations()).single['action'], 'update');
+  });
+
+  test('remote upsert preserves a failed queued contact', () async {
+    final source = await createSource();
+    final pending = contact.copyWith(
+      firstName: 'Local edit',
+      syncStatus: ContactSyncStatus.failed,
+    );
+    await source.saveAndEnqueue('update', pending);
+    final operation = (await source.pendingOperations()).single;
+    await source.failOperation(operation['id']!, 5, DateTime(2026, 1, 1));
+    await source.markSyncStatus(contact.id, ContactSyncStatus.failed);
+
+    await source.upsertRemoteContact(
+      contact.copyWith(firstName: 'Server value'),
+    );
+
+    expect((await source.loadContacts()).single.firstName, 'Local edit');
+    expect(
+      (await source.loadContacts()).single.syncStatus,
+      ContactSyncStatus.failed,
+    );
+  });
+
+  test('remote upsert does not resurrect a queued delete', () async {
+    final source = await createSource();
+    await source.enqueue('delete', contact);
+
+    await source.upsertRemoteContact(contact);
+
+    expect(await source.loadContacts(), isEmpty);
+    expect((await source.pendingOperations()).single['action'], 'delete');
+  });
+
+  test(
+    'remote upsert refreshes synced data and inserts missing contacts',
+    () async {
+      final source = await createSource();
+      await source.saveContact(contact);
+      final updated = contact.copyWith(firstName: 'Grace');
+      final inserted = contact.copyWith(id: 'api_2', firstName: 'Katherine');
+
+      await source.upsertRemoteContact(updated);
+      await source.upsertRemoteContact(inserted);
+
+      final contacts = await source.loadContacts();
+      expect(contacts.map((item) => item.firstName), ['Grace', 'Katherine']);
+      expect(
+        contacts.every((item) => item.syncStatus == ContactSyncStatus.synced),
+        isTrue,
+      );
+    },
+  );
+
   test(
     'repeated edits replace one local contact and compact to one queue item',
     () async {

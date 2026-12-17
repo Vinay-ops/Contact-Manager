@@ -3,7 +3,7 @@ import 'data_sources.dart';
 
 abstract interface class ContactRepository {
   Future<List<Contact>> loadLocal();
-  Future<List<Contact>> fetchPage({required int skip, int limit = 20});
+  Future<ContactPageResult> fetchPage({required int skip, int limit = 20});
   Future<List<Contact>> search(String query);
   Future<void> save(Contact contact);
   Future<void> saveAndEnqueue(String action, Contact contact);
@@ -18,6 +18,15 @@ abstract interface class ContactRepository {
   Future<bool> get isOnline;
   Stream<bool> get connectivityChanges;
   Stream<SyncQueueEvent> get syncEvents;
+}
+
+final class ContactPageResult {
+  const ContactPageResult({required this.contacts, this.failure});
+
+  final List<Contact> contacts;
+  final Object? failure;
+
+  bool get hasFailure => failure != null;
 }
 
 abstract interface class OfflineContactRepository

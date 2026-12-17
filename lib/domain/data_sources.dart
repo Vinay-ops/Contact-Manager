@@ -2,6 +2,11 @@ import '../models/contact.dart';
 
 abstract interface class ContactLocalDataSource {
   Future<List<Contact>> loadContacts();
+  Future<List<Contact>> loadContactsPage({
+    required int skip,
+    required int limit,
+  });
+  Future<void> upsertRemoteContact(Contact contact);
   Future<void> saveContact(Contact contact);
   Future<void> saveAndEnqueue(String action, Contact contact);
   Future<void> deleteAndEnqueue(Contact contact);

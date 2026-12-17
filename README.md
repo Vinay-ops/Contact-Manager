@@ -54,7 +54,9 @@ Queue compaction handles the required ordering cases:
 
 The list displays a per-contact sync indicator. The sync screen shows recent mutation entries and pending/failed counts. DummyJSON mutations are simulated by the service, so local SQLite remains authoritative.
 
-Search is debounced at 350ms. While online, it calls DummyJSON's `/users/search?q=...`, upserts remote matches into SQLite only when the matching local contact is absent or already `synced`, then returns a local SQLite query. Pending, syncing, and failed local changes are preserved. When offline or when the remote search fails, results come only from the local query; network results are never passed directly to the UI. Pagination stores each online page locally and reads a local page while offline; it does not load the complete remote dataset at once. The first launch can render an empty state when neither the service nor the local cache provides contacts.
+Search is debounced at 350ms. While online, it calls DummyJSON's `/users/search?q=...`, upserts remote matches into SQLite only when the matching local contact is absent or already `synced`, then returns a local SQLite query. Pending, syncing, and failed local changes are preserved. When offline or when the remote search fails, results come only from the local query; network results are never passed directly to the UI.
+
+Pagination and refresh follow the same local-source-of-truth rule. An online page is fetched, upserted into SQLite, and then queried from SQLite for the requested offset and limit. Refresh fetches page one and updates existing synced rows from server data while leaving queued/local pending changes intact. Offline requests query the corresponding local page. Remote page failures also return the local page and expose an error with a Retry action; a failed next-page request does not replace existing list rows or advance the offset. The first launch can render an empty state when neither the service nor the local cache provides contacts.
 
 ## Tests and coverage
 

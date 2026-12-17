@@ -16,6 +16,8 @@ final class FakeContactRepository implements ContactRepository {
   Future<void> Function()? beforeSave;
   Object? deleteError;
   Future<void> Function()? beforeDelete;
+  Future<ContactPageResult> Function({required int skip, int limit})?
+  fetchPageHandler;
   int mutationCount = 0;
 
   bool get online => _online;
@@ -29,8 +31,27 @@ final class FakeContactRepository implements ContactRepository {
   Future<List<Contact>> loadLocal() async => _contacts.values.toList();
 
   @override
-  Future<List<Contact>> fetchPage({required int skip, int limit = 20}) async =>
-      const [];
+  Future<ContactPageResult> fetchPage({
+    required int skip,
+    int limit = 20,
+  }) async {
+    final result =
+        await fetchPageHandler?.call(skip: skip, limit: limit) ??
+        const ContactPageResult(contacts: []);
+    if (!result.hasFailure) {
+      cacheRemoteContacts(result.contacts);
+    }
+    return result;
+  }
+
+  void cacheRemoteContacts(Iterable<Contact> contacts) {
+    for (final contact in contacts) {
+      final existing = _contacts[contact.id];
+      if (existing == null || existing.syncStatus == ContactSyncStatus.synced) {
+        _contacts[contact.id] = contact;
+      }
+    }
+  }
 
   @override
   Future<List<Contact>> search(String query) async {

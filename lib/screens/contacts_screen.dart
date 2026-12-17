@@ -167,17 +167,6 @@ class _ContactsScreenState extends State<ContactsScreen> {
           ),
           const SizedBox(height: 12),
         ],
-        if (ctrl.apiErrorMessage != null) ...[
-          StatusBanner.error(
-            title: 'Unable to sync contacts',
-            subtitle: ctrl.apiErrorMessage!,
-            trailing: TextButton(
-              onPressed: ctrl.retryNextPage,
-              child: const Text('Retry'),
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
         if (ctrl.failedCount > 0) ...[
           StatusBanner.error(
             title: '${ctrl.failedCount} changes failed to sync',
@@ -242,6 +231,17 @@ class _ContactsScreenState extends State<ContactsScreen> {
               ],
             ),
           ],
+        if (ctrl.apiErrorMessage != null) ...[
+          StatusBanner.error(
+            title: 'Unable to load contacts',
+            subtitle: ctrl.apiErrorMessage!,
+            trailing: TextButton(
+              onPressed: ctrl.retryNextPage,
+              child: const Text('Retry'),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (ctrl.isLoadingPage)
           const Padding(
             padding: EdgeInsets.all(20),
