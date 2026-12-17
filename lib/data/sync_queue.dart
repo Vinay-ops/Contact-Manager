@@ -11,14 +11,15 @@ abstract interface class SyncQueue {
 final class PersistentSyncQueue implements SyncQueue {
   static const maxAttempts = 5;
   static const maxBackoff = Duration(minutes: 15);
-  PersistentSyncQueue(this.local, this.remote, this.connectivity);
+  PersistentSyncQueue(this.local, this.remote, this.connectivity, {DateTime Function()? now}) : _now = now ?? DateTime.now;
   final ContactLocalDataSource local;
   final ContactRemoteDataSource remote;
   final ConnectivityService connectivity;
+  final DateTime Function() _now;
   @override Future<void> enqueue(String action, Contact contact) => local.enqueue(action, contact);
   @override Future<void> flush() async {
     if (!await connectivity.isOnline) return;
-    final now = DateTime.now();
+    final now = _now();
     for (final row in await local.pendingOperations()) {
       final retryAt = row['nextRetryAt'] as int?;
       if (retryAt != null && DateTime.fromMillisecondsSinceEpoch(retryAt).isAfter(now)) continue;
@@ -44,7 +45,7 @@ final class PersistentSyncQueue implements SyncQueue {
         }
         final exponent = nextRetryCount.clamp(0, 10);
         final delay = Duration(milliseconds: 300 * (1 << exponent));
-        await local.failOperation(row['id']!, nextRetryCount, DateTime.now().add(delay > maxBackoff ? maxBackoff : delay));
+        await local.failOperation(row['id']!, nextRetryCount, _now().add(delay > maxBackoff ? maxBackoff : delay));
         if (!await connectivity.isOnline) return;
       }
     }
