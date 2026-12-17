@@ -36,6 +36,8 @@ class ContactsController extends ChangeNotifier {
   final _syncLogs = <SyncLogEntry>[];
   StreamSubscription<bool>? _connectivitySubscription;
   Timer? _debounce;
+  int _searchRequestId = 0;
+  List<Contact>? _searchMatches;
   String _searchQuery = '';
   ConnectivityStatus _connectivity = ConnectivityStatus.online;
   String? _apiErrorMessage;
@@ -60,9 +62,24 @@ class ContactsController extends ChangeNotifier {
   ContactSortOption get sortOption => _sortOption;
   int get pendingCount => _contacts.where((c) => c.syncStatus == ContactSyncStatus.pending || c.syncStatus == ContactSyncStatus.syncing).length;
   int get failedCount => _contacts.where((c) => c.syncStatus == ContactSyncStatus.failed).length;
-  List<Contact> get filteredContacts { final q = _searchQuery.trim().toLowerCase(); final result = _contacts.where((c) => q.isEmpty || c.fullName.toLowerCase().contains(q) || c.email.toLowerCase().contains(q) || c.phone.toLowerCase().contains(q)).toList(); result.sort((a, b) => (_sortOption == ContactSortOption.email ? a.email : a.fullName).toLowerCase().compareTo((_sortOption == ContactSortOption.email ? b.email : b.fullName).toLowerCase())); return result; }
+  List<Contact> get filteredContacts { final q = _searchQuery.trim().toLowerCase(); final source = q.isEmpty ? _contacts : (_searchMatches ?? _contacts); final result = q.isEmpty ? List<Contact>.from(source) : List<Contact>.from(source); result.sort((a, b) => (_sortOption == ContactSortOption.email ? a.email : a.fullName).toLowerCase().compareTo((_sortOption == ContactSortOption.email ? b.email : b.fullName).toLowerCase())); return result; }
   Map<String, List<Contact>> get groupedContacts { final groups = <String, List<Contact>>{}; for (final c in filteredContacts) { groups.putIfAbsent(c.sortGroupKey, () => []).add(c); } return groups; }
-  void setSearchQuery(String value) { _debounce?.cancel(); _debounce = Timer(const Duration(milliseconds: 350), () { _searchQuery = value; notifyListeners(); }); }
+  void setSearchQuery(String value) {
+    _debounce?.cancel();
+    final requestId = ++_searchRequestId;
+    _debounce = Timer(const Duration(milliseconds: 350), () async {
+      _searchQuery = value;
+      if (value.trim().isEmpty) {
+        _searchMatches = null;
+        notifyListeners();
+        return;
+      }
+      final matches = await _searchContacts(value);
+      if (requestId != _searchRequestId) return;
+      _searchMatches = matches;
+      notifyListeners();
+    });
+  }
   void setSortOption(ContactSortOption option) { if (_sortOption != option) { _sortOption = option; notifyListeners(); } }
   void setConnectivity(ConnectivityStatus value) { _connectivity = value; notifyListeners(); if (!isOffline) retrySync(); }
   void setApiError(String? value) { _apiErrorMessage = value; notifyListeners(); }
