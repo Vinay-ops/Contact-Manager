@@ -77,6 +77,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
                 _HeaderSection(
                   totalCount: ctrl.totalCount,
                   isOffline: ctrl.isOffline,
+                  sortOption: ctrl.sortOption,
+                  onSortChanged: ctrl.setSortOption,
                   onToggleOffline: () {
                     ctrl.setConnectivity(
                       ctrl.isOffline
@@ -237,11 +239,15 @@ class _HeaderSection extends StatelessWidget {
     required this.totalCount,
     required this.isOffline,
     required this.onToggleOffline,
+    required this.sortOption,
+    required this.onSortChanged,
   });
 
   final int totalCount;
   final bool isOffline;
   final VoidCallback onToggleOffline;
+  final ContactSortOption sortOption;
+  final ValueChanged<ContactSortOption> onSortChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -286,6 +292,22 @@ class _HeaderSection extends StatelessWidget {
                 child: StatusPill.offline(),
               ),
             ),
+          PopupMenuButton<ContactSortOption>(
+            tooltip: 'Sort contacts',
+            initialValue: sortOption,
+            onSelected: onSortChanged,
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: ContactSortOption.name,
+                child: Text('Sort by name'),
+              ),
+              PopupMenuItem(
+                value: ContactSortOption.email,
+                child: Text('Sort by email'),
+              ),
+            ],
+            icon: const Icon(Icons.sort_rounded, color: AppColors.primaryLink),
+          ),
         ],
       ),
     );

@@ -24,6 +24,7 @@ class ContactsController extends ChangeNotifier implements ContactRepository {
   bool _isInitializing = true;
   int _skip = 0;
   bool _hasMore = true;
+  ContactSortOption _sortOption = ContactSortOption.name;
   ContactsController() {
     _initialize();
   }
@@ -38,6 +39,7 @@ class ContactsController extends ChangeNotifier implements ContactRepository {
   bool get isSyncing => _isSyncing;
   bool get isInitializing => _isInitializing;
   int get totalCount => _contacts.length;
+  ContactSortOption get sortOption => _sortOption;
   int get pendingCount => _syncLogs
       .where(
         (e) =>
@@ -58,9 +60,12 @@ class ContactsController extends ChangeNotifier implements ContactRepository {
               c.phone.toLowerCase().contains(q),
         )
         .toList();
-    r.sort(
-      (a, b) => a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()),
-    );
+    r.sort((a, b) {
+      if (_sortOption == ContactSortOption.email) {
+        return a.email.toLowerCase().compareTo(b.email.toLowerCase());
+      }
+      return a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase());
+    });
     return r;
   }
 
@@ -78,6 +83,12 @@ class ContactsController extends ChangeNotifier implements ContactRepository {
       _searchQuery = q;
       notifyListeners();
     });
+  }
+
+  void setSortOption(ContactSortOption option) {
+    if (_sortOption == option) return;
+    _sortOption = option;
+    notifyListeners();
   }
 
   void setConnectivity(ConnectivityStatus s) {

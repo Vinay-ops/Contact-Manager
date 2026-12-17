@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/contact.dart';
 import '../state/contacts_controller.dart';
 import '../theme/app_theme.dart';
@@ -7,6 +8,7 @@ import '../widgets/metric_card.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/status_banner.dart';
+import '../state/providers.dart';
 
 /// Displays cloud synchronization state, pending/failed counters, retry action,
 /// and recent/pending changes without mock data.
@@ -54,6 +56,21 @@ class SyncStatusScreen extends StatelessWidget {
                     color: AppColors.textSecondary,
                     fontSize: 13.5,
                   ),
+                ),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final theme = ref.watch(themeControllerProvider);
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        const Text('Dark theme'),
+                        Switch(
+                          value: theme.mode == ThemeMode.dark,
+                          onChanged: theme.setDarkMode,
+                        ),
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 16),
                 AppCard(

@@ -4,6 +4,8 @@ enum ContactSyncStatus { synced, pending, syncing, failed }
 /// Network connectivity state.
 enum ConnectivityStatus { online, offline }
 
+enum ContactSortOption { name, email }
+
 /// Core contact entity.
 class Contact {
   const Contact({
