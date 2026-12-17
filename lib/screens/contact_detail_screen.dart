@@ -7,6 +7,7 @@ import '../widgets/app_card.dart';
 import '../widgets/contact_avatar.dart';
 import '../widgets/info_row.dart';
 import '../widgets/quick_action_button.dart';
+import '../widgets/status_badge.dart';
 
 /// Displays a single contact's full profile, quick actions, grouped details, and delete action.
 class ContactDetailScreen extends StatelessWidget {
@@ -144,6 +145,16 @@ class ContactDetailScreen extends StatelessWidget {
                   ),
                 ),
               ],
+              const SizedBox(height: 8),
+              Center(child: SyncStatusDot(status: contact.syncStatus)),
+              if (contact.syncStatus == ContactSyncStatus.failed)
+                Center(
+                  child: TextButton.icon(
+                    onPressed: controller.retrySync,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Retry sync'),
+                  ),
+                ),
               const SizedBox(height: 20),
               Row(
                 children: [

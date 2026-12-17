@@ -176,6 +176,17 @@ class _ContactsScreenState extends State<ContactsScreen> {
           ),
           const SizedBox(height: 12),
         ],
+        if (ctrl.failedCount > 0) ...[
+          StatusBanner.error(
+            title: '${ctrl.failedCount} changes failed to sync',
+            subtitle: 'Your local changes are safe. Retry synchronization.',
+            trailing: TextButton(
+              onPressed: ctrl.retrySync,
+              child: const Text('Retry'),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 24),
