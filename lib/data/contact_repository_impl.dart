@@ -29,4 +29,5 @@ final class ContactRepositoryImpl implements OfflineContactRepository {
   Future<void> syncPending() => syncQueue.flush();
   @override Future<bool> get isOnline => connectivity.isOnline;
   @override Stream<bool> get connectivityChanges => connectivity.changes;
+  @override Stream<SyncQueueEvent> get syncEvents => syncQueue.events;
 }
