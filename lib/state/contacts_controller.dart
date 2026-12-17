@@ -8,6 +8,7 @@ import '../domain/usecases/refresh_contacts.dart';
 import '../domain/usecases/search_contacts.dart';
 import '../domain/usecases/sync_pending.dart';
 import '../domain/usecases/update_contact.dart';
+import '../domain/data_sources.dart';
 import '../models/contact.dart';
 import 'default_contact_usecases.dart';
 
@@ -35,6 +36,7 @@ class ContactsController extends ChangeNotifier {
   final _contacts = <Contact>[];
   final _syncLogs = <SyncLogEntry>[];
   StreamSubscription<bool>? _connectivitySubscription;
+  StreamSubscription<SyncQueueEvent>? _syncEventsSubscription;
   Timer? _debounce;
   int _searchRequestId = 0;
   List<Contact>? _searchMatches;
@@ -112,10 +114,12 @@ class ContactsController extends ChangeNotifier {
       notifyListeners();
       if (online) retrySync();
     });
+    _syncEventsSubscription = _syncPending.events.listen(_recordSyncEvent);
     if (autoRefresh && !isOffline) await refresh();
     _isInitializing = false;
     notifyListeners();
   }
+  void _recordSyncEvent(SyncQueueEvent event) { final index = _contacts.indexWhere((contact) => contact.id == event.contact.id); if (index >= 0) _contacts[index] = _contacts[index].copyWith(syncStatus: event.status); _log(event.contact, event.description, event.status); notifyListeners(); }
   Future<void> refresh() async { _skip = 0; _hasMore = true; try { final page = await _refreshContacts(); for (final c in page) { if (findById(c.id) == null) { _contacts.add(c); } } _skip = page.length; _hasMore = page.length == 20; await retrySync(); _apiErrorMessage = null; notifyListeners(); } catch (_) { _apiErrorMessage = 'Could not reach the contacts service. Showing saved contacts.'; notifyListeners(); } }
   Future<void> loadNextPage() async { if (!_hasMore || isOffline || _isLoadingPage) return; _isLoadingPage = true; notifyListeners(); try { await _fetchPage(); } catch (_) { setApiError('We could not load more contacts right now. Please try again.'); } finally { _isLoadingPage = false; notifyListeners(); } }
   Future<void> retryNextPage() async { clearApiError(); await loadNextPage(); }
@@ -124,5 +128,5 @@ class ContactsController extends ChangeNotifier {
   Future<void> updateContact(Contact c) async { final i = _contacts.indexWhere((item) => item.id == c.id); if (i < 0) return; final saved = c.copyWith(syncStatus: isOffline ? ContactSyncStatus.pending : ContactSyncStatus.synced); _contacts[i] = saved; await _updateContact(saved); _log(saved, isOffline ? 'Profile update queued' : 'Profile details updated', saved.syncStatus); notifyListeners(); if (!isOffline) retrySync(); }
   Future<void> deleteContact(String id) async { final i = _contacts.indexWhere((item) => item.id == id); if (i < 0) return; final c = _contacts.removeAt(i); await _deleteContact(id); _log(c, isOffline ? 'Deletion queued' : 'Contact deleted', isOffline ? ContactSyncStatus.pending : ContactSyncStatus.synced); notifyListeners(); if (!isOffline) retrySync(); }
   Future<void> retrySync() async { if (isOffline || _isSyncing) return; _isSyncing = true; notifyListeners(); try { await _syncPending(); _contacts..clear()..addAll(await _searchContacts('')); } finally { _isSyncing = false; _lastSyncedAt = DateTime.now(); notifyListeners(); } }
-  @override void dispose() { _debounce?.cancel(); _connectivitySubscription?.cancel(); super.dispose(); }
+  @override void dispose() { _debounce?.cancel(); _connectivitySubscription?.cancel(); _syncEventsSubscription?.cancel(); super.dispose(); }
 }

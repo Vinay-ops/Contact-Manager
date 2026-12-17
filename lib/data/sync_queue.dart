@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import '../domain/data_sources.dart';
@@ -6,6 +7,7 @@ import '../models/contact.dart';
 abstract interface class SyncQueue {
   Future<void> enqueue(String action, Contact contact);
   Future<void> flush();
+  Stream<SyncQueueEvent> get events;
 }
 
 final class PersistentSyncQueue implements SyncQueue {
@@ -16,6 +18,10 @@ final class PersistentSyncQueue implements SyncQueue {
   final ContactRemoteDataSource remote;
   final ConnectivityService connectivity;
   final DateTime Function() _now;
+  final _events = StreamController<SyncQueueEvent>.broadcast();
+
+  @override
+  Stream<SyncQueueEvent> get events => _events.stream;
   @override Future<void> enqueue(String action, Contact contact) => local.enqueue(action, contact);
   @override Future<void> flush() async {
     if (!await connectivity.isOnline) return;
@@ -43,6 +49,15 @@ final class PersistentSyncQueue implements SyncQueue {
         if (nextRetryCount >= maxAttempts) {
           await local.markSyncStatus(contact.id, ContactSyncStatus.failed);
         }
+        _events.add(SyncQueueEvent(
+          contact: contact,
+          status: nextRetryCount >= maxAttempts
+              ? ContactSyncStatus.failed
+              : ContactSyncStatus.pending,
+          description: nextRetryCount >= maxAttempts
+              ? 'Sync failed after the maximum number of attempts.'
+              : 'Sync attempt failed; it will be retried automatically.',
+        ));
         final exponent = nextRetryCount.clamp(0, 10);
         final delay = Duration(milliseconds: 300 * (1 << exponent));
         await local.failOperation(row['id']!, nextRetryCount, _now().add(delay > maxBackoff ? maxBackoff : delay));

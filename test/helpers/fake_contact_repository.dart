@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:contacts_manager/domain/contact_repository.dart';
+import 'package:contacts_manager/domain/data_sources.dart';
 import 'package:contacts_manager/models/contact.dart';
 
 final class FakeContactRepository implements ContactRepository {
@@ -8,6 +9,7 @@ final class FakeContactRepository implements ContactRepository {
 
   final _contacts = <String, Contact>{};
   final _connectivity = StreamController<bool>.broadcast();
+  final _events = StreamController<SyncQueueEvent>.broadcast();
   bool _online;
 
   bool get online => _online;
@@ -86,5 +88,8 @@ final class FakeContactRepository implements ContactRepository {
   @override
   Stream<bool> get connectivityChanges => _connectivity.stream;
 
-  Future<void> dispose() => _connectivity.close();
+  @override
+  Stream<SyncQueueEvent> get syncEvents => _events.stream;
+
+  Future<void> dispose() async { await _connectivity.close(); await _events.close(); }
 }

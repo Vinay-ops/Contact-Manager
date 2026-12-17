@@ -23,3 +23,10 @@ abstract interface class ConnectivityService {
   Future<bool> get isOnline;
   Stream<bool> get changes;
 }
+
+final class SyncQueueEvent {
+  const SyncQueueEvent({required this.contact, required this.status, required this.description});
+  final Contact contact;
+  final ContactSyncStatus status;
+  final String description;
+}

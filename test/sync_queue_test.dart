@@ -115,6 +115,19 @@ void main() {
     expect(await local.pendingOperations(), isNotEmpty);
   });
 
+  test('emits exactly one failure outcome per attempt', () async {
+    local.contacts[contact.id] = contact.copyWith(syncStatus: ContactSyncStatus.pending);
+    await local.enqueue('update', contact);
+    when(() => remote.update(any())).thenThrow(StateError('500'));
+    final events = <SyncQueueEvent>[];
+    final subscription = queue.events.listen(events.add);
+    await queue.flush();
+    await Future<void>.delayed(Duration.zero);
+    expect(events, hasLength(1));
+    expect(events.single.status, ContactSyncStatus.pending);
+    await subscription.cancel();
+  });
+
   test('connection drop leaves the operation queued', () async {
     local.contacts[contact.id] = contact;
     await local.enqueue('update', contact);

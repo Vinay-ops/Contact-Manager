@@ -1,4 +1,5 @@
 import '../models/contact.dart';
+import 'data_sources.dart';
 
 abstract interface class ContactRepository {
   Future<List<Contact>> loadLocal();
@@ -12,6 +13,7 @@ abstract interface class ContactRepository {
   Future<void> syncPending();
   Future<bool> get isOnline;
   Stream<bool> get connectivityChanges;
+  Stream<SyncQueueEvent> get syncEvents;
 }
 
 abstract interface class OfflineContactRepository implements ContactRepository {}
