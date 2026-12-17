@@ -2,18 +2,69 @@ name: Flutter checks
 
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.44.1'
           channel: stable
+          flutter-version: 3.44.1
           cache: true
-      - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test --coverage
+
+      - name: Install SQLite development library
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsqlite3-dev
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test with coverage
+        run: flutter test --coverage
+
+      - name: Summarize domain and data coverage
+        shell: bash
+        run: |
+          summary=$(awk '
+            /^SF:/ {
+              source = substr($0, 4)
+              include = source ~ /^lib\/(domain|data)\//
+            }
+            /^DA:/ && include {
+              split(substr($0, 4), fields, ",")
+              total++
+              if (fields[2] > 0) covered++
+            }
+            END {
+              if (total == 0) {
+                print "No domain/data coverage records found." > "/dev/stderr"
+                exit 1
+              }
+              printf "%.1f%% (%d/%d lines)", covered * 100 / total, covered, total
+            }
+          ' coverage/lcov.info)
+          echo "Domain + data line coverage: ${summary}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload LCOV report
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-coverage
+          path: coverage/lcov.info

@@ -1,5 +1,7 @@
 # Contacts Manager
 
+[![Flutter checks](https://github.com/Vinay-ops/Contact-Manager/actions/workflows/flutter.yml/badge.svg?branch=main)](https://github.com/Vinay-ops/Contact-Manager/actions/workflows/flutter.yml)
+
 Offline-first Flutter contacts manager using SQLite, Riverpod, GoRouter, and DummyJSON.
 
 ## Requirements and commands
