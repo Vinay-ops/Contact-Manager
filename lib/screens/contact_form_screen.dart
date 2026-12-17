@@ -75,9 +75,10 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
       firstErr = 'Enter a first or last name';
     }
 
-    if (email.isNotEmpty &&
-        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      emailErr = 'Enter a valid email address';
+    if (email.isEmpty) {
+      emailErr = 'Email is required';
+    } else if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      emailErr = 'Enter a valid email';
     }
 
     final phone = _phoneCtrl.text.trim();

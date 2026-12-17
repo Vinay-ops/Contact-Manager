@@ -15,9 +15,7 @@ void main() {
       final repository = FakeContactRepository();
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [
-            contactRepositoryProvider.overrideWithValue(repository),
-          ],
+          overrides: [contactRepositoryProvider.overrideWithValue(repository)],
           child: const ContactsManagerApp(),
         ),
       );
@@ -39,16 +37,21 @@ void main() {
       final fields = find.byType(TextField);
       await tester.enterText(fields.at(0), 'Alice');
       await tester.enterText(fields.at(1), 'Walker');
+      await tester.enterText(fields.at(3), '+1 555-0100');
+      await tester.tap(find.text('Save Contact'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Email is required'), findsOneWidget);
+
       await tester.enterText(fields.at(2), 'invalid@');
       await tester.tap(find.text('Save Contact'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Enter a valid email address'), findsOneWidget);
+      expect(find.text('Enter a valid email'), findsOneWidget);
 
       // Fix email and save.
       await tester.enterText(fields.at(2), 'alice@example.com');
       await tester.pump();
-      await tester.enterText(fields.at(3), '+1 555-0100');
       await tester.tap(find.text('Save Contact'), warnIfMissed: false);
       await tester.tap(find.text('Save Contact'), warnIfMissed: false);
       await tester.pumpAndSettle();
@@ -97,6 +100,24 @@ void main() {
       ),
     );
     await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('contacts with missing emails show a fallback in the list', (
+    tester,
+  ) async {
+    const contact = Contact(
+      id: 'legacy',
+      firstName: 'Legacy',
+      lastName: 'Contact',
+    );
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: ContactListTile(contact: contact)),
+      ),
+    );
+
+    expect(find.text('No email address'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

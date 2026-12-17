@@ -40,18 +40,18 @@ class ContactListTile extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  if (contact.email.trim().isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      contact.email,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 13,
-                      ),
+                  const SizedBox(height: 2),
+                  Text(
+                    contact.email.trim().isEmpty
+                        ? 'No email address'
+                        : contact.email,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
                     ),
-                  ],
+                  ),
                   if (contact.phone.trim().isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
