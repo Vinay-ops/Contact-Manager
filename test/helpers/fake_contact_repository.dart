@@ -35,9 +35,18 @@ final class FakeContactRepository implements ContactRepository {
     required int skip,
     int limit = 20,
   }) async {
-    final result =
-        await fetchPageHandler?.call(skip: skip, limit: limit) ??
-        const ContactPageResult(contacts: []);
+    late final ContactPageResult result;
+    try {
+      result =
+          await fetchPageHandler?.call(skip: skip, limit: limit) ??
+          const ContactPageResult(contacts: []);
+    } on Object catch (failure) {
+      final contacts = await loadLocal();
+      return ContactPageResult(
+        contacts: contacts.skip(skip).take(limit).toList(),
+        failure: failure,
+      );
+    }
     if (!result.hasFailure) {
       cacheRemoteContacts(result.contacts);
     }
