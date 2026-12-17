@@ -34,6 +34,38 @@ class Contact {
   final ContactSyncStatus syncStatus;
   final bool createdLocally;
 
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Contact &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          firstName == other.firstName &&
+          lastName == other.lastName &&
+          email == other.email &&
+          phone == other.phone &&
+          company == other.company &&
+          jobTitle == other.jobTitle &&
+          address == other.address &&
+          photoUrl == other.photoUrl &&
+          syncStatus == other.syncStatus &&
+          createdLocally == other.createdLocally;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    firstName,
+    lastName,
+    email,
+    phone,
+    company,
+    jobTitle,
+    address,
+    photoUrl,
+    syncStatus,
+    createdLocally,
+  );
+
   Map<String, Object?> toJson() => {
     'id': id,
     'firstName': firstName,
