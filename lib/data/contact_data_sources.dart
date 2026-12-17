@@ -119,6 +119,13 @@ final class DummyJsonContactRemoteDataSource implements ContactRemoteDataSource 
     return users.map((item) => _map(item as Map<String, dynamic>)).toList();
   }
 
+  @override
+  Future<List<Contact>> search(String query) async {
+    final response = await _request(() => _client.get(Uri.parse('$_base/search?q=${Uri.encodeQueryComponent(query)}')));
+    final users = (jsonDecode(response.body) as Map<String, dynamic>)['users'] as List;
+    return users.map((item) => _map(item as Map<String, dynamic>)).toList();
+  }
+
   Future<Contact?> _mutate(String action, Contact contact) async {
     final uri = action == 'create' ? Uri.parse('$_base/add') : Uri.parse('$_base/${contact.id.replaceFirst('api_', '')}');
     final response = await _request(() => action == 'delete' ? _client.delete(uri) : action == 'create' ? _client.post(uri, headers: {'Content-Type': 'application/json'}, body: jsonEncode(contact.toJson())) : _client.put(uri, headers: {'Content-Type': 'application/json'}, body: jsonEncode(contact.toJson())), allowNotFound: contact.createdLocally && action != 'create');

@@ -27,6 +27,12 @@ final class FakeContactRepository implements ContactRepository {
       const [];
 
   @override
+  Future<List<Contact>> search(String query) async {
+    final value = query.trim().toLowerCase();
+    return (await loadLocal()).where((contact) => contact.fullName.toLowerCase().contains(value) || contact.email.toLowerCase().contains(value) || contact.phone.toLowerCase().contains(value)).toList();
+  }
+
+  @override
   Future<void> save(Contact contact) async {
     _contacts[contact.id] = contact.copyWith(
       syncStatus: ContactSyncStatus.pending,

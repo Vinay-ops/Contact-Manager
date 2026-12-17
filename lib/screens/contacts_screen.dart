@@ -209,7 +209,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 24),
             child: EmptyStateCard(
-              title: 'No Matching Contacts',
+              title: 'No results for “${ctrl.searchQuery.trim()}”',
               subtitle:
                   'Try searching by a different name, email address, or phone number.',
               icon: Icons.search_off_rounded,

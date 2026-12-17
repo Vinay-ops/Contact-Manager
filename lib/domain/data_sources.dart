@@ -14,6 +14,7 @@ abstract interface class ContactLocalDataSource {
 
 abstract interface class ContactRemoteDataSource {
   Future<List<Contact>> fetchPage({required int skip, int limit = 20});
+  Future<List<Contact>> search(String query);
   Future<Contact?> create(Contact contact);
   Future<void> update(Contact contact);
   Future<void> delete(Contact contact);

@@ -4,6 +4,7 @@ import 'data_sources.dart';
 abstract interface class ContactRepository {
   Future<List<Contact>> loadLocal();
   Future<List<Contact>> fetchPage({required int skip, int limit = 20});
+  Future<List<Contact>> search(String query);
   Future<void> save(Contact contact);
   Future<void> remove(String id);
   Future<void> enqueue(String action, Contact contact);

@@ -80,5 +80,15 @@ void main() {
     await remote.update(created);
     expect(() => remote.update(created.copyWith(createdLocally: false)), throwsA(isA<ServerFailure>()));
   });
+
+  test('remote search uses the DummyJSON search endpoint', () async {
+    final client = MockHttpClient();
+    when(() => client.get(any())).thenAnswer((_) async => http.Response('{"users":[]}', 200));
+    final remote = DummyJsonContactRemoteDataSource(client: client);
+    await remote.search(' ali ');
+    final captured = verify(() => client.get(captureAny())).captured.single as Uri;
+    expect(captured.path, '/users/search');
+    expect(captured.queryParameters['q'], ' ali ');
+  });
 }
 
