@@ -31,7 +31,7 @@ void main() {
       syncStatus: ContactSyncStatus.pending,
       createdLocally: true,
     );
-    const equivalent = Contact(
+    final equivalent = Contact(
       id: '1',
       firstName: 'Ada',
       lastName: 'Lovelace',
