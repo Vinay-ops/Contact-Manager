@@ -20,7 +20,12 @@ cmd /c "flutter pub get"
 cmd /c "flutter run"
 cmd /c "flutter analyze"
 cmd /c "flutter test --coverage"
+cmd /c "flutter build apk --debug"
 ```
+
+## Submission artifact
+
+No APK or screen recording is stored in this repository. Build a debug APK with the command above and attach the APK or a 60–90 second demo recording separately when submitting; do not commit generated artifacts.
 
 ## Architecture
 
@@ -93,7 +98,7 @@ The suite covers contact serialization/equality, repository behavior, remote map
 
 - DummyJSON create/update/delete endpoints are simulated and do not persist server-side.
 - DummyJSON may return 404 for PUT/DELETE of an ID returned by a simulated local create. For contacts marked `createdLocally`, those mutation 404s are treated as simulated success; 404s for contacts fetched from the API remain real failures and are retried.
-- Search results do not overwrite local contacts with pending, syncing, or failed changes. Other remote updates are not merged field-by-field.
+- Remote search and page upserts preserve local contacts with queued or unsynced changes. Synced contacts are replaced with the server snapshot rather than merged field-by-field.
 - The widget flow uses a fake repository; SQLite queue behavior is covered with `sqflite_common_ffi`.
 - A device or emulator is required for validating platform-specific SQLite behavior.
 - A sync success means the simulated remote endpoint accepted the mutation; the local database remains the source of truth.
