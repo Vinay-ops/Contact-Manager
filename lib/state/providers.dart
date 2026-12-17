@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'contacts_controller.dart';
-import '../theme/theme_controller.dart';
 import '../data/contact_data_sources.dart';
 import '../data/contact_repository_impl.dart';
 import '../data/sync_queue.dart';
@@ -45,8 +44,4 @@ final contactsControllerProvider = ChangeNotifierProvider<ContactsController>(
     deleteContact: ref.watch(deleteContactProvider),
     syncPending: ref.watch(syncPendingProvider),
   )),
-);
-
-final themeControllerProvider = ChangeNotifierProvider<ThemeController>(
-  (ref) => ThemeController(),
 );

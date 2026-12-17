@@ -283,11 +283,28 @@ final class SqliteContactLocalDataSource implements ContactLocalDataSource {
 
   @override
   Future<void> replaceContactId(String oldId, Contact contact) async {
-    await (await database).delete(
-      'contacts',
-      where: 'id=?',
-      whereArgs: [oldId],
-    );
+    final db = await database;
+    if (contact.id != oldId) {
+      final clash = await db.query(
+        'contacts',
+        where: 'id=?',
+        whereArgs: [contact.id],
+        limit: 1,
+      );
+      if (clash.isNotEmpty) {
+        // A server-generated id can already belong to another contact (the
+        // mock backend answers every create with the same id). Adopting it
+        // here would overwrite that contact, so keep the locally unique id.
+        await db.update(
+          'contacts',
+          {'payload': jsonEncode(contact.copyWith(id: oldId).toJson())},
+          where: 'id=?',
+          whereArgs: [oldId],
+        );
+        return;
+      }
+    }
+    await db.delete('contacts', where: 'id=?', whereArgs: [oldId]);
     await saveContact(contact);
   }
 }

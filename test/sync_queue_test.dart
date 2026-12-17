@@ -263,6 +263,23 @@ void main() {
     await subscription.cancel();
   });
 
+  test('emits a synced outcome once an operation completes', () async {
+    local.contacts[contact.id] = contact.copyWith(
+      syncStatus: ContactSyncStatus.pending,
+    );
+    await local.enqueue('create', contact);
+    when(() => remote.create(any())).thenAnswer((_) async => null);
+    final events = <SyncQueueEvent>[];
+    final subscription = queue.events.listen(events.add);
+    await queue.flush();
+    await Future<void>.delayed(Duration.zero);
+    expect(events, hasLength(1));
+    expect(events.single.status, ContactSyncStatus.synced);
+    expect(events.single.contact.id, contact.id);
+    expect(local.contacts[contact.id]!.syncStatus, ContactSyncStatus.synced);
+    await subscription.cancel();
+  });
+
   test('connection drop leaves the operation queued', () async {
     local.contacts[contact.id] = contact;
     await local.enqueue('update', contact);

@@ -207,6 +207,79 @@ void main() {
       verifyNever(() => remote.delete(any()));
     },
   );
+
+  test('sync log flips a queued change to synced once it completes', () async {
+    final database = await databaseFactory.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 3,
+        onCreate: (db, _) async {
+          await db.execute(
+            'CREATE TABLE contacts (id TEXT PRIMARY KEY, payload TEXT NOT NULL)',
+          );
+          await db.execute(
+            'CREATE TABLE queue (id INTEGER PRIMARY KEY AUTOINCREMENT, contactId TEXT, action TEXT, payload TEXT, attempts INTEGER DEFAULT 0, nextRetryAt INTEGER)',
+          );
+        },
+      ),
+    );
+    addTearDown(database.close);
+    final local = SqliteContactLocalDataSource(database: database);
+    final remote = MockRemoteDataSource();
+    final connectivity = MockConnectivityService();
+    when(() => connectivity.isOnline).thenAnswer((_) async => true);
+    when(
+      () => connectivity.changes,
+    ).thenAnswer((_) => const Stream<bool>.empty());
+    when(() => remote.create(any())).thenAnswer((_) async => null);
+    when(() => remote.update(any())).thenAnswer((_) async {});
+    when(() => remote.delete(any())).thenAnswer((_) async {});
+    final queue = PersistentSyncQueue(local, remote, connectivity);
+    final repository = ContactRepositoryImpl(
+      local: local,
+      remote: remote,
+      connectivity: connectivity,
+      syncQueue: queue,
+    );
+    final useCases = ContactUseCases(
+      loadContactsPage: LoadContactsPage(repository),
+      refreshContacts: RefreshContacts(repository),
+      searchContacts: SearchContacts(repository),
+      getContact: GetContact(repository),
+      createContact: CreateContact(repository),
+      updateContact: UpdateContact(repository),
+      deleteContact: DeleteContact(repository),
+      syncPending: SyncPending(repository),
+    );
+    final controller = ContactsController(
+      autoRefresh: false,
+      useCases: useCases,
+    );
+    addTearDown(controller.dispose);
+    await _waitUntilInitialized(controller);
+
+    await controller.addContact(
+      const Contact(
+        id: 'local_sync',
+        firstName: 'Sync',
+        lastName: 'Me',
+        email: 'sync@example.com',
+      ),
+    );
+
+    final deadline = DateTime.now().add(const Duration(seconds: 3));
+    while (DateTime.now().isBefore(deadline) &&
+        (controller.syncLogs.isEmpty ||
+            controller.syncLogs.first.status != ContactSyncStatus.synced)) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+
+    expect(controller.syncLogs, isNotEmpty);
+    expect(controller.syncLogs.first.contactId, 'local_sync');
+    expect(controller.syncLogs.first.status, ContactSyncStatus.synced);
+    expect(controller.pendingCount, 0);
+    expect(await local.pendingOperations(), isEmpty);
+  });
 }
 
 Future<void> _waitUntilInitialized(ContactsController controller) async {

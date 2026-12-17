@@ -35,8 +35,6 @@ class _ContactsManagerAppState extends ConsumerState<ContactsManagerApp> {
       title: 'Contacts Manager',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: ref.watch(themeControllerProvider).mode,
       routerConfig: createAppRouter(_controller),
     );
   }

@@ -47,6 +47,15 @@ final class PersistentSyncQueue implements SyncQueue {
           await local.markSyncStatus(contact.id, ContactSyncStatus.synced);
         }
         await local.completeOperation(row['id']!);
+        _events.add(SyncQueueEvent(
+          contact: contact,
+          status: ContactSyncStatus.synced,
+          description: switch (row['action']) {
+            'create' => 'Contact synced to the cloud.',
+            'delete' => 'Deletion synced to the cloud.',
+            _ => 'Profile update synced to the cloud.',
+          },
+        ));
       } catch (_) {
         final nextRetryCount = retryCount + 1;
         if (nextRetryCount >= maxAttempts) {

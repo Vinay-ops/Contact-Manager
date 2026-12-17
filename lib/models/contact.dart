@@ -165,6 +165,7 @@ String _firstRune(String value) {
 class SyncLogEntry {
   const SyncLogEntry({
     required this.id,
+    required this.contactId,
     required this.contactName,
     required this.description,
     required this.status,
@@ -172,6 +173,7 @@ class SyncLogEntry {
   });
 
   final String id;
+  final String contactId;
   final String contactName;
   final String description;
   final ContactSyncStatus status;
@@ -179,6 +181,7 @@ class SyncLogEntry {
 
   SyncLogEntry copyWith({
     String? id,
+    String? contactId,
     String? contactName,
     String? description,
     ContactSyncStatus? status,
@@ -186,6 +189,7 @@ class SyncLogEntry {
   }) {
     return SyncLogEntry(
       id: id ?? this.id,
+      contactId: contactId ?? this.contactId,
       contactName: contactName ?? this.contactName,
       description: description ?? this.description,
       status: status ?? this.status,

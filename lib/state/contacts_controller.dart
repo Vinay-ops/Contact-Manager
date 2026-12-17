@@ -145,12 +145,34 @@ class ContactsController extends ChangeNotifier {
       0,
       SyncLogEntry(
         id: 'log_${DateTime.now().microsecondsSinceEpoch}',
+        contactId: contact.id,
         contactName: contact.fullName,
         description: description,
         status: status,
         timestamp: DateTime.now(),
       ),
     );
+  }
+
+  /// Keeps the newest log entry for a contact in step with its live sync state
+  /// instead of appending a duplicate row on every queue event.
+  void _upsertSyncLog(
+    Contact contact,
+    String description,
+    ContactSyncStatus status,
+  ) {
+    final index = _syncLogs.indexWhere(
+      (entry) => entry.contactId == contact.id,
+    );
+    if (index >= 0) {
+      _syncLogs[index] = _syncLogs[index].copyWith(
+        description: description,
+        status: status,
+        timestamp: DateTime.now(),
+      );
+      return;
+    }
+    _log(contact, description, status);
   }
 
   Future<void> _initialize() async {
@@ -192,7 +214,7 @@ class ContactsController extends ChangeNotifier {
     if (index >= 0) {
       _contacts[index] = _contacts[index].copyWith(syncStatus: event.status);
     }
-    _log(event.contact, event.description, event.status);
+    _upsertSyncLog(event.contact, event.description, event.status);
     notifyListeners();
   }
 

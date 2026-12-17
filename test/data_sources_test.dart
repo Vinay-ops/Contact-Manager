@@ -221,6 +221,53 @@ void main() {
     },
   );
 
+  test('replacing an id keeps both contacts when the id is already taken',
+      () async {
+    final source = await createSource();
+    const first = Contact(
+      id: 'api_209',
+      firstName: 'First',
+      lastName: 'Saved',
+    );
+    const second = Contact(
+      id: 'local_2',
+      firstName: 'Second',
+      lastName: 'Saved',
+      createdLocally: true,
+    );
+    await source.saveContact(first);
+    await source.saveContact(second);
+
+    await source.replaceContactId('local_2', second.copyWith(id: 'api_209'));
+
+    final contacts = await source.loadContacts();
+    expect(contacts, hasLength(2));
+    expect(contacts.singleWhere((item) => item.id == 'api_209').firstName,
+        'First');
+    expect(contacts.singleWhere((item) => item.id == 'local_2').firstName,
+        'Second');
+  });
+
+  test('replacing an id adopts an unused server id', () async {
+    final source = await createSource();
+    const local = Contact(
+      id: 'local_1',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      createdLocally: true,
+    );
+    await source.saveContact(local);
+
+    await source.replaceContactId(
+      'local_1',
+      local.copyWith(id: 'api_99', syncStatus: ContactSyncStatus.synced),
+    );
+
+    final contacts = await source.loadContacts();
+    expect(contacts.single.id, 'api_99');
+    expect(contacts.single.syncStatus, ContactSyncStatus.synced);
+  });
+
   test('compacts create/edit, create/delete, and edit/delete', () async {
     final source = await createSource();
     await source.enqueue('create', contact);
