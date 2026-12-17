@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:http/http.dart' as http;
@@ -100,10 +101,11 @@ final class DummyJsonContactRemoteDataSource implements ContactRemoteDataSource 
     return Contact(id: 'api_${user['id']}', firstName: '${user['firstName'] ?? ''}', lastName: '${user['lastName'] ?? ''}', email: '${user['email'] ?? ''}', phone: '${user['phone'] ?? ''}', company: '${company?['name'] ?? ''}', jobTitle: '${company?['title'] ?? ''}', address: '${address?['address'] ?? ''}', photoUrl: user['image'] as String?);
   }
 
-  Future<http.Response> _request(Future<http.Response> Function() request) async {
+  Future<http.Response> _request(Future<http.Response> Function() request, {bool allowNotFound = false}) async {
     try {
       final response = await request().timeout(const Duration(seconds: 8));
-      if (response.statusCode < 200 || response.statusCode >= 300) throw ServerFailure('Contacts are temporarily unavailable.');
+      developer.log('HTTP ${response.statusCode}', name: 'contacts.http');
+      if ((response.statusCode < 200 || response.statusCode >= 300) && !(allowNotFound && response.statusCode == 404)) throw ServerFailure('Contacts are temporarily unavailable.');
       return response;
     } on TimeoutException catch (error) { throw TimeoutFailure('The contacts service timed out.', cause: error); }
     on ContactDataException { rethrow; }
@@ -119,7 +121,7 @@ final class DummyJsonContactRemoteDataSource implements ContactRemoteDataSource 
 
   Future<Contact?> _mutate(String action, Contact contact) async {
     final uri = action == 'create' ? Uri.parse('$_base/add') : Uri.parse('$_base/${contact.id.replaceFirst('api_', '')}');
-    final response = await _request(() => action == 'delete' ? _client.delete(uri) : action == 'create' ? _client.post(uri, headers: {'Content-Type': 'application/json'}, body: jsonEncode(contact.toJson())) : _client.put(uri, headers: {'Content-Type': 'application/json'}, body: jsonEncode(contact.toJson())));
+    final response = await _request(() => action == 'delete' ? _client.delete(uri) : action == 'create' ? _client.post(uri, headers: {'Content-Type': 'application/json'}, body: jsonEncode(contact.toJson())) : _client.put(uri, headers: {'Content-Type': 'application/json'}, body: jsonEncode(contact.toJson())), allowNotFound: contact.createdLocally && action != 'create');
     if (action != 'create' || response.body.isEmpty) return null;
     final json = jsonDecode(response.body);
     if (json is! Map<String, dynamic> || json['id'] == null) return null;
@@ -128,7 +130,7 @@ final class DummyJsonContactRemoteDataSource implements ContactRemoteDataSource 
 
   @override Future<Contact?> create(Contact contact) => _mutate('create', contact);
   @override Future<void> update(Contact contact) => _mutate('update', contact);
-  @override Future<void> delete(String id) => _mutate('delete', Contact(id: id, firstName: '', lastName: ''));
+  @override Future<void> delete(Contact contact) => _mutate('delete', contact);
 }
 
 final class DeviceConnectivityService implements ConnectivityService {

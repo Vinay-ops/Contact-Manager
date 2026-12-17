@@ -36,7 +36,7 @@ final class PersistentSyncQueue implements SyncQueue {
         switch (row['action']) {
           case 'create': serverContact = await remote.create(contact);
           case 'update': await remote.update(contact);
-          case 'delete': await remote.delete(contact.id);
+          case 'delete': await remote.delete(contact);
         }
         if (serverContact != null && serverContact.id != contact.id) {
           await local.replaceContactId(contact.id, serverContact.copyWith(syncStatus: ContactSyncStatus.synced));

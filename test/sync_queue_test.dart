@@ -3,13 +3,16 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:contacts_manager/data/sync_queue.dart';
+import 'package:contacts_manager/data/contact_data_sources.dart';
 import 'package:contacts_manager/domain/data_sources.dart';
 import 'package:contacts_manager/models/contact.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:http/http.dart' as http;
 
 class MockRemote extends Mock implements ContactRemoteDataSource {}
 class MockConnectivity extends Mock implements ConnectivityService {}
+class MockHttpClient extends Mock implements http.Client {}
 
 final class QueueLocal implements ContactLocalDataSource {
   final contacts = <String, Contact>{};
@@ -46,6 +49,7 @@ final class QueueLocal implements ContactLocalDataSource {
 void main() {
   setUpAll(() {
     registerFallbackValue(const Contact(id: 'fallback', firstName: 'Fallback', lastName: 'Contact'));
+    registerFallbackValue(Uri.parse('https://example.com'));
   });
 
   const contact = Contact(id: 'local-1', firstName: 'Offline', lastName: 'Contact', email: 'offline@example.com');
@@ -138,5 +142,18 @@ void main() {
     await queue.flush();
     expect(await local.pendingOperations(), isNotEmpty);
     expect(local.contacts[contact.id], isNotNull);
+  });
+
+  test('404 update for a locally-created contact marks it synced', () async {
+    final client = MockHttpClient();
+    when(() => client.put(any(), headers: any(named: 'headers'), body: any(named: 'body'))).thenAnswer((_) async => http.Response('', 404));
+    final realRemote = DummyJsonContactRemoteDataSource(client: client);
+    final created = contact.copyWith(id: 'api_99', createdLocally: true, syncStatus: ContactSyncStatus.pending);
+    local.contacts[created.id] = created;
+    await local.enqueue('update', created);
+    final realQueue = PersistentSyncQueue(local, realRemote, connectivity);
+    await realQueue.flush();
+    expect(local.contacts[created.id]!.syncStatus, ContactSyncStatus.synced);
+    expect(await local.pendingOperations(), isEmpty);
   });
 }

@@ -56,7 +56,7 @@ void main() {
     const contact = Contact(id: 'local-1', firstName: 'Ada', lastName: 'Lovelace');
     expect((await remote.create(contact))?.id, 'api_99');
     await remote.update(contact.copyWith(id: 'api_99'));
-    await remote.delete('api_99');
+    await remote.delete(contact.copyWith(id: 'api_99'));
     verify(() => client.post(any(), headers: any(named: 'headers'), body: any(named: 'body'))).called(1);
     verify(() => client.put(any(), headers: any(named: 'headers'), body: any(named: 'body'))).called(1);
     verify(() => client.delete(any())).called(1);
@@ -70,6 +70,15 @@ void main() {
     });
     final remote = DummyJsonContactRemoteDataSource(client: client);
     expect(() => remote.fetchPage(skip: 0), throwsA(isA<TimeoutFailure>()));
+  });
+
+  test('404 update is simulated only for locally-created contacts', () async {
+    final client = MockHttpClient();
+    when(() => client.put(any(), headers: any(named: 'headers'), body: any(named: 'body'))).thenAnswer((_) async => http.Response('', 404));
+    final remote = DummyJsonContactRemoteDataSource(client: client);
+    const created = Contact(id: 'api_99', firstName: 'Local', lastName: 'Contact', createdLocally: true);
+    await remote.update(created);
+    expect(() => remote.update(created.copyWith(createdLocally: false)), throwsA(isA<ServerFailure>()));
   });
 }
 

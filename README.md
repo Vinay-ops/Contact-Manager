@@ -85,6 +85,7 @@ The suite covers contact serialization, remote mapping/error handling, queue pol
 ### Known issues and assumptions
 
 - DummyJSON create/update/delete endpoints are simulated and do not persist server-side.
+- DummyJSON may return 404 for PUT/DELETE of an ID returned by a simulated local create. For contacts marked `createdLocally`, those mutation 404s are treated as simulated success; 404s for contacts fetched from the API remain real failures and are retried.
 - The widget flow uses a fake repository; SQLite queue behavior is covered with `sqflite_common_ffi`.
 - Coverage is 70.3% for `lib/domain` and `lib/data` lines (`116/165` from `coverage/lcov.info`).
 - A device or emulator is required for validating platform-specific SQLite behavior.

@@ -19,6 +19,7 @@ class Contact {
     this.address = '',
     this.photoUrl,
     this.syncStatus = ContactSyncStatus.synced,
+    this.createdLocally = false,
   });
 
   final String id;
@@ -31,6 +32,7 @@ class Contact {
   final String address;
   final String? photoUrl;
   final ContactSyncStatus syncStatus;
+  final bool createdLocally;
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -43,6 +45,7 @@ class Contact {
     'address': address,
     'photoUrl': photoUrl,
     'syncStatus': syncStatus.name,
+    'createdLocally': createdLocally,
   };
 
   factory Contact.fromJson(Map<String, dynamic> json) => Contact(
@@ -59,6 +62,7 @@ class Contact {
       (s) => s.name == json['syncStatus'],
       orElse: () => ContactSyncStatus.synced,
     ),
+    createdLocally: json['createdLocally'] == true,
   );
 
   String get fullName {
@@ -102,6 +106,7 @@ class Contact {
     String? photoUrl,
     bool clearPhoto = false,
     ContactSyncStatus? syncStatus,
+    bool? createdLocally,
   }) {
     return Contact(
       id: id ?? this.id,
@@ -114,6 +119,7 @@ class Contact {
       address: address ?? this.address,
       photoUrl: clearPhoto ? null : (photoUrl ?? this.photoUrl),
       syncStatus: syncStatus ?? this.syncStatus,
+      createdLocally: createdLocally ?? this.createdLocally,
     );
   }
 }
